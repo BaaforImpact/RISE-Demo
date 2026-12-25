@@ -34,7 +34,7 @@ export default function AppSidebarHeader({
 
             <Image
               className="hidden h-10 w-auto object-contain dark:block"
-              src="/images/logo/logo-dark.svg"
+              src="/images/logo/main-logo.svg"
               alt="RISE"
               width={150}
               height={40}
@@ -54,7 +54,7 @@ export default function AppSidebarHeader({
 
             <Image
               className="hidden h-10 w-10 shrink-0 object-cover object-left dark:block"
-              src="/images/logo/logo-dark.svg"
+              src="/images/logo/mark-rise.svg"
               alt="RISE"
               width={40}
               height={40}
