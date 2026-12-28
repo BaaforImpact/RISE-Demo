@@ -19,11 +19,41 @@ export const navItems: NavItem[] = [
       },
     ],
   },
+  {
+    icon: <CalendarIcon className="size-6" />,
+    key: "masterData",
+    label: "Master Data",
+    subItems: [
+      {
+        key: "clients",
+        label: "Clients",
+        path: "/clients",
 
+      },
+      {
+        key: "sites",
+        label: "Sites",
+        path: "/sites",
+
+      },
+      {
+        key: "equipment",
+        label: "Equipment Register",
+        path: "/equipment",
+
+      },
+      {
+        key: "equipmentHistory",
+        label: "Equipment History",
+        path: "/equipment-history",
+
+      },
+    ],
+  },
   {
     icon: <CalendarIcon className="size-6" />,
     key: "fieldService",
-    label: "Field Service",
+    label: "Service Operations",
     subItems: [
       {
         key: "serviceRequests",
@@ -52,32 +82,8 @@ export const navItems: NavItem[] = [
       },
     ],
   },
-
-  /*
-   * Temporarily disabled for the six-screen RISE demo:
-   *
-   * Equipment & Assets
-   * Maintenance & Reliability
-   * Workforce
-   * Projects & EPCC
-   * Inventory & Procurement
-   */
 ];
 
-export const othersItems: NavItem[] = [
-  /*
-   * Temporarily disabled:
-   *
-   * Commercial & Finance
-   * Reports & Analytics
-   * Industrial Intelligence
-   */
-];
+export const othersItems: NavItem[] = [];
 
-export const supportItems: NavItem[] = [
-  /*
-   * Temporarily disabled:
-   *
-   * Administration
-   */
-];
+export const supportItems: NavItem[] = [];

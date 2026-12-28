@@ -1,6 +1,7 @@
+
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 
 import MetricCard from "../dashboard/ecommerce/metrics/metric-card";
 import { Badge } from "@/components/ui/badge";
@@ -9,7 +10,11 @@ import { Input } from "@/components/ui/input";
 import { useRouter } from "@/i18n/navigation";
 import { BoxIcon, UsersIcon } from "@/icons";
 
-import { workOrders, type WorkOrderPriority, type WorkOrderStatus } from "./data";
+import { type WorkOrderPriority, type WorkOrderStatus } from "./data";
+import {
+  getWorkOrders,
+  subscribeWorkOrders,
+} from "../shared/workflow-store";
 
 const priorityStyles: Record<WorkOrderPriority, string> = {
   Critical: "bg-red-50 text-red-700 dark:bg-red-500/15 dark:text-red-400",
@@ -42,11 +47,19 @@ const cellClassName = "px-5 py-4 text-gray-600 dark:text-gray-300";
 const selectClassName =
   "h-11 rounded-lg border border-gray-300 bg-transparent pl-3 pr-9 text-sm text-gray-800 dark:border-gray-700 dark:text-white";
 
-const countByStatus = (status: WorkOrderStatus) =>
-  String(workOrders.filter((order) => order.status === status).length);
-
 export default function WorkOrders() {
   const router = useRouter();
+
+  // Subscribe to the shared work order store.
+  const workOrders = useSyncExternalStore(
+    subscribeWorkOrders,
+    getWorkOrders,
+    getWorkOrders
+  );
+
+  const countByStatus = (status: WorkOrderStatus) =>
+    String(workOrders.filter((order) => order.status === status).length);
+
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
   const [priorityFilter, setPriorityFilter] = useState("All");
@@ -88,10 +101,26 @@ export default function WorkOrders() {
 
       {/* Metrics */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:gap-6 xl:grid-cols-4">
-        <MetricCard icon={<BoxIcon />} title="Total Work Orders" value={String(workOrders.length)} />
-        <MetricCard icon={<BoxIcon />} title="In Progress" value={countByStatus("In Progress")} />
-        <MetricCard icon={<UsersIcon />} title="Pending Assignment" value={countByStatus("Pending")} />
-        <MetricCard icon={<BoxIcon />} title="Completed" value={countByStatus("Completed")} />
+        <MetricCard
+          icon={<BoxIcon />}
+          title="Total Work Orders"
+          value={String(workOrders.length)}
+        />
+        <MetricCard
+          icon={<BoxIcon />}
+          title="In Progress"
+          value={countByStatus("In Progress")}
+        />
+        <MetricCard
+          icon={<UsersIcon />}
+          title="Pending Assignment"
+          value={countByStatus("Pending")}
+        />
+        <MetricCard
+          icon={<BoxIcon />}
+          title="Completed"
+          value={countByStatus("Completed")}
+        />
       </div>
 
       {/* Work Orders Table */}
@@ -121,7 +150,9 @@ export default function WorkOrders() {
             >
               <option value="All">All Statuses</option>
               {Object.keys(statusStyles).map((status) => (
-                <option key={status} value={status}>{status}</option>
+                <option key={status} value={status}>
+                  {status}
+                </option>
               ))}
             </select>
 
@@ -132,7 +163,9 @@ export default function WorkOrders() {
             >
               <option value="All">All Priorities</option>
               {Object.keys(priorityStyles).map((priority) => (
-                <option key={priority} value={priority}>{priority}</option>
+                <option key={priority} value={priority}>
+                  {priority}
+                </option>
               ))}
             </select>
           </div>
@@ -143,7 +176,9 @@ export default function WorkOrders() {
             <thead className="border-b border-gray-200 bg-gray-50 dark:border-gray-800 dark:bg-white/[0.02]">
               <tr className="text-xs text-gray-500 dark:text-gray-400">
                 {columns.map((column) => (
-                  <th key={column} className="px-5 py-4 font-medium">{column}</th>
+                  <th key={column} className="px-5 py-4 font-medium">
+                    {column}
+                  </th>
                 ))}
               </tr>
             </thead>
@@ -171,11 +206,15 @@ export default function WorkOrders() {
                   <td className={cellClassName}>{order.assignedTo}</td>
 
                   <td className="px-5 py-4">
-                    <Badge className={priorityStyles[order.priority]}>{order.priority}</Badge>
+                    <Badge className={priorityStyles[order.priority]}>
+                      {order.priority}
+                    </Badge>
                   </td>
 
                   <td className="px-5 py-4">
-                    <Badge className={statusStyles[order.status]}>{order.status}</Badge>
+                    <Badge className={statusStyles[order.status]}>
+                      {order.status}
+                    </Badge>
                   </td>
 
                   <td className={cellClassName}>{order.dueDate}</td>
@@ -194,7 +233,10 @@ export default function WorkOrders() {
 
               {filteredOrders.length === 0 && (
                 <tr>
-                  <td colSpan={columns.length} className="px-5 py-10 text-center text-gray-500">
+                  <td
+                    colSpan={columns.length}
+                    className="px-5 py-10 text-center text-gray-500"
+                  >
                     No work orders match your search.
                   </td>
                 </tr>

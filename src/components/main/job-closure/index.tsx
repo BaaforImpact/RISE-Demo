@@ -1,6 +1,7 @@
+
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -15,12 +16,23 @@ import { Input } from "@/components/ui/input";
 import { BoxIcon } from "@/icons";
 
 import MetricCard from "../dashboard/ecommerce/metrics/metric-card";
-import { jobClosures, type ClosureStatus, type JobClosure as JobClosureRecord } from "./data";
+import {
+  getFieldServiceReports,
+  subscribeFieldServiceReports,
+} from "../shared/workflow-store";
+import type { FieldServiceReport } from "../field-service/data";
+import type {
+  ClosureStatus,
+  JobClosure as JobClosureRecord,
+} from "./data";
 
 const statusStyles: Record<ClosureStatus, string> = {
-  "Technical Record": "bg-blue-50 text-blue-700 dark:bg-blue-500/15 dark:text-blue-400",
-  "Awaiting Review": "bg-warning-50 text-warning-700 dark:bg-warning-500/15 dark:text-warning-400",
-  Closed: "bg-success-50 text-success-700 dark:bg-success-500/15 dark:text-success-400",
+  "Technical Record":
+    "bg-blue-50 text-blue-700 dark:bg-blue-500/15 dark:text-blue-400",
+  "Awaiting Review":
+    "bg-warning-50 text-warning-700 dark:bg-warning-500/15 dark:text-warning-400",
+  Closed:
+    "bg-success-50 text-success-700 dark:bg-success-500/15 dark:text-success-400",
 };
 
 const columns = [
@@ -60,54 +72,128 @@ const costFields = [
   ["Additional Costs", "additionalCost"],
 ] as const;
 
-// Dummy costing for the demo. Replace with real values from your data.
-const dummyCosts = [
-  { hours: 24, rate: 2500, parts: 35000, additional: 5000 },
-  { hours: 16, rate: 2500, parts: 22000, additional: 3000 },
-  { hours: 32, rate: 3000, parts: 48000, additional: 7000 },
-];
+const NOT_PROVIDED = "Not provided";
 
-const formatPKR = (amount: number) => `PKR ${amount.toLocaleString("en-PK")}`;
+const parseAmount = (value?: string): number | null => {
+  if (!value || value === NOT_PROVIDED) return null;
 
-const jobs: JobClosureRecord[] = jobClosures.map((job, index) => {
-  const { hours, rate, parts, additional } = dummyCosts[index % dummyCosts.length];
-  const labour = hours * rate;
+  const parsed = Number(value.replace(/[^0-9.-]/g, ""));
+
+  return Number.isFinite(parsed) ? parsed : null;
+};
+
+const formatPKR = (amount: number) =>
+  `PKR ${amount.toLocaleString("en-PK")}`;
+
+const createJobClosure = (
+  report: FieldServiceReport,
+): JobClosureRecord => {
+  const costing = report.costing;
+
+  const hours = parseAmount(costing?.labourHours);
+  const rate = parseAmount(costing?.hourlyRate);
+  const parts = parseAmount(costing?.partsCost);
+  const additional = parseAmount(costing?.additionalCost);
+
+  const labourCost =
+    hours !== null && rate !== null
+      ? hours * rate
+      : null;
+
+  const totalCost =
+    labourCost !== null && parts !== null && additional !== null
+      ? labourCost + parts + additional
+      : null;
+
+  const closureStatus: ClosureStatus =
+    report.status === "Source Report"
+      ? "Technical Record"
+      : "Awaiting Review";
 
   return {
-    ...job,
-    labourHours: `${hours} hrs`,
-    hourlyRate: formatPKR(rate),
-    labourCost: formatPKR(labour),
-    partsCost: formatPKR(parts),
-    additionalCost: formatPKR(additional),
-    totalCost: formatPKR(labour + parts + additional),
+    id: report.id.startsWith("FSR-DEMO-")
+      ? report.id.replace("FSR-", "JC-")
+      : `JC-${report.id}`,
+
+    workOrderId: report.workOrderId,
+    projectId: report.projectId,
+    projectReference: report.projectReference,
+    projectTitle: report.projectTitle,
+    client: report.client,
+
+    equipment: report.equipment,
+    equipmentId: report.equipmentId,
+    model: report.model,
+    serialNumber: report.serialNumber,
+    location: report.location,
+
+    assetId: report.assetId,
+    clientId: report.clientId,
+    siteId: report.siteId,
+
+    engineer: report.engineer,
+    completionDate: report.serviceDate,
+
+    labourHours:
+      costing?.labourHours || report.hoursWorked || NOT_PROVIDED,
+    hourlyRate: costing?.hourlyRate || NOT_PROVIDED,
+    labourCost:
+      labourCost !== null ? formatPKR(labourCost) : NOT_PROVIDED,
+    partsCost: costing?.partsCost || NOT_PROVIDED,
+    additionalCost: costing?.additionalCost || NOT_PROVIDED,
+    totalCost:
+      totalCost !== null ? formatPKR(totalCost) : NOT_PROVIDED,
+
+    closureStatus,
+
+    workSummary: report.workPerformed,
+    closureNotes: report.handoverNotes,
+    testingSummary: report.testingCommissioning,
+    recommendations: report.recommendations,
+
+    sourceDocument: report.sourceDocument,
   };
-});
+};
 
 const panelClassName =
   "rounded-xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]";
-const subheadingClassName = "text-sm font-semibold text-gray-800 dark:text-white";
+const subheadingClassName =
+  "text-sm font-semibold text-gray-800 dark:text-white";
 const mutedClassName = "text-sm text-gray-500 dark:text-gray-400";
 const captionClassName = "text-xs text-gray-500 dark:text-gray-400";
 const strongClassName = "font-medium text-gray-800 dark:text-white";
 const cellClassName = "px-5 py-4 text-gray-600 dark:text-gray-300";
 const dividerClassName = "border-t border-gray-200 dark:border-gray-800";
 
-function DetailItem({ label, value }: { label: string; value: string }) {
+function DetailItem({
+  label,
+  value,
+}: {
+  label: string;
+  value: string;
+}) {
   return (
     <div>
       <p className={`font-medium ${captionClassName}`}>{label}</p>
-      <p className="mt-1 text-sm text-gray-800 dark:text-white">{value || "Not provided"}</p>
+      <p className="mt-1 text-sm text-gray-800 dark:text-white">
+        {value || NOT_PROVIDED}
+      </p>
     </div>
   );
 }
 
-function DetailSection({ title, value }: { title: string; value: string }) {
+function DetailSection({
+  title,
+  value,
+}: {
+  title: string;
+  value: string;
+}) {
   return (
     <div className="space-y-2">
       <h3 className={subheadingClassName}>{title}</h3>
       <p className="whitespace-pre-wrap text-sm leading-6 text-gray-600 dark:text-gray-300">
-        {value || "Not provided"}
+        {value || NOT_PROVIDED}
       </p>
     </div>
   );
@@ -119,18 +205,32 @@ function JobDetails({ job }: { job: JobClosureRecord }) {
       <div className="flex flex-wrap items-start justify-between gap-3 rounded-lg bg-gray-50 p-4 dark:bg-white/[0.04]">
         <div>
           <p className={captionClassName}>Closure Reference</p>
-          <p className="mt-1 font-semibold text-gray-800 dark:text-white">{job.id}</p>
-          <p className={`mt-2 text-sm ${strongClassName}`}>{job.projectTitle}</p>
+          <p className="mt-1 font-semibold text-gray-800 dark:text-white">
+            {job.id}
+          </p>
+          <p className={`mt-2 text-sm ${strongClassName}`}>
+            {job.projectTitle}
+          </p>
           <p className={`mt-1 ${captionClassName}`}>{job.client}</p>
         </div>
-        <Badge className={statusStyles[job.closureStatus]}>{job.closureStatus}</Badge>
+
+        <Badge className={statusStyles[job.closureStatus]}>
+          {job.closureStatus}
+        </Badge>
       </div>
 
       <div className="space-y-3">
-        <h3 className={subheadingClassName}>Project and Equipment Information</h3>
+        <h3 className={subheadingClassName}>
+          Project and Equipment Information
+        </h3>
+
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           {detailFields.map(([label, field]) => (
-            <DetailItem key={field} label={label} value={job[field]} />
+            <DetailItem
+              key={field}
+              label={label}
+              value={job[field]}
+            />
           ))}
         </div>
       </div>
@@ -139,8 +239,13 @@ function JobDetails({ job }: { job: JobClosureRecord }) {
 
       <div className="space-y-5">
         <h3 className={subheadingClassName}>Technical Completion</h3>
+
         {completionSections.map(([title, field]) => (
-          <DetailSection key={field} title={title} value={job[field]} />
+          <DetailSection
+            key={field}
+            title={title}
+            value={job[field]}
+          />
         ))}
       </div>
 
@@ -148,15 +253,23 @@ function JobDetails({ job }: { job: JobClosureRecord }) {
 
       <div className="space-y-4">
         <h3 className={subheadingClassName}>Commercial Costing</h3>
+
         <div className="space-y-3 rounded-lg border border-gray-200 p-4 dark:border-gray-800">
           {costFields.map(([label, field]) => (
-            <div key={field} className="flex justify-between gap-3 text-sm">
-              <span className="text-gray-500 dark:text-gray-400">{label}</span>
+            <div
+              key={field}
+              className="flex justify-between gap-3 text-sm"
+            >
+              <span className="text-gray-500 dark:text-gray-400">
+                {label}
+              </span>
               <span className={strongClassName}>{job[field]}</span>
             </div>
           ))}
 
-          <div className={`flex justify-between gap-3 pt-3 font-semibold text-gray-800 dark:text-white ${dividerClassName}`}>
+          <div
+            className={`flex justify-between gap-3 pt-3 font-semibold text-gray-800 dark:text-white ${dividerClassName}`}
+          >
             <span>Total Job Cost</span>
             <span>{job.totalCost}</span>
           </div>
@@ -165,19 +278,32 @@ function JobDetails({ job }: { job: JobClosureRecord }) {
 
       <div className={dividerClassName} />
 
-      <DetailSection title="Source Document" value={job.sourceDocument} />
+      <DetailSection
+        title="Source Document"
+        value={job.sourceDocument}
+      />
 
       <p className="text-xs leading-5 text-gray-500 dark:text-gray-400">
-        This is a technical record derived from a supplied project report. Its status does not
-        establish formal commercial approval or final contractual closure.
+        This is a technical record derived from a supplied project report.
+        Its status does not establish formal commercial approval or final
+        contractual closure.
       </p>
     </div>
   );
 }
 
 export default function JobClosure() {
+  const fieldServiceReports = useSyncExternalStore(
+    subscribeFieldServiceReports,
+    getFieldServiceReports,
+    getFieldServiceReports,
+  );
+
+  const jobs = fieldServiceReports.map(createJobClosure);
+
   const [search, setSearch] = useState("");
-  const [selectedJob, setSelectedJob] = useState<JobClosureRecord | null>(null);
+  const [selectedJob, setSelectedJob] =
+    useState<JobClosureRecord | null>(null);
 
   const query = search.trim().toLowerCase();
 
@@ -206,15 +332,32 @@ export default function JobClosure() {
           Job Closure & Costing
         </h1>
         <p className={`mt-1 ${mutedClassName}`}>
-          Review technical completion, commissioning, handover and commercial cost information.
+          Review technical completion, commissioning, handover and
+          commercial cost information.
         </p>
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:gap-6 xl:grid-cols-4">
-        <MetricCard icon={<BoxIcon />} title="Total Records" value={String(jobs.length)} />
-        <MetricCard icon={<BoxIcon />} title="Technical Records" value={String(countByStatus("Technical Record"))} />
-        <MetricCard icon={<BoxIcon />} title="Awaiting Review" value={String(countByStatus("Awaiting Review"))} />
-        <MetricCard icon={<BoxIcon />} title="Closed Jobs" value={String(countByStatus("Closed"))} />
+        <MetricCard
+          icon={<BoxIcon />}
+          title="Total Records"
+          value={String(jobs.length)}
+        />
+        <MetricCard
+          icon={<BoxIcon />}
+          title="Technical Records"
+          value={String(countByStatus("Technical Record"))}
+        />
+        <MetricCard
+          icon={<BoxIcon />}
+          title="Awaiting Review"
+          value={String(countByStatus("Awaiting Review"))}
+        />
+        <MetricCard
+          icon={<BoxIcon />}
+          title="Closed Jobs"
+          value={String(countByStatus("Closed"))}
+        />
       </div>
 
       <div className={panelClassName}>
@@ -241,7 +384,9 @@ export default function JobClosure() {
             <thead className="border-b border-gray-200 bg-gray-50 dark:border-gray-800 dark:bg-white/[0.02]">
               <tr className="text-xs text-gray-500 dark:text-gray-400">
                 {columns.map((column) => (
-                  <th key={column} className="px-5 py-4 font-medium">{column}</th>
+                  <th key={column} className="px-5 py-4 font-medium">
+                    {column}
+                  </th>
                 ))}
               </tr>
             </thead>
@@ -249,25 +394,40 @@ export default function JobClosure() {
             <tbody className="divide-y divide-gray-200 dark:divide-gray-800">
               {filteredJobs.map((job) => (
                 <tr key={job.id}>
-                  <td className="px-5 py-4 font-medium text-brand-500">{job.id}</td>
+                  <td className="px-5 py-4 font-medium text-brand-500">
+                    {job.id}
+                  </td>
+
                   <td className="max-w-xs px-5 py-4">
                     <p className={strongClassName}>{job.projectTitle}</p>
-                    <p className={`mt-1 ${captionClassName}`}>{job.client}</p>
+                    <p className={`mt-1 ${captionClassName}`}>
+                      {job.client}
+                    </p>
                   </td>
+
                   <td className="px-5 py-4">
                     <p className={strongClassName}>{job.equipment}</p>
                     <p className={`mt-1 ${captionClassName}`}>
                       {job.model} · S/N: {job.serialNumber}
                     </p>
                   </td>
+
                   <td className={cellClassName}>{job.workOrderId}</td>
                   <td className={cellClassName}>{job.completionDate}</td>
                   <td className={cellClassName}>{job.totalCost}</td>
+
                   <td className="px-5 py-4">
-                    <Badge className={statusStyles[job.closureStatus]}>{job.closureStatus}</Badge>
+                    <Badge className={statusStyles[job.closureStatus]}>
+                      {job.closureStatus}
+                    </Badge>
                   </td>
+
                   <td className="px-5 py-4">
-                    <Button size="sm" variant="outline" onClick={() => setSelectedJob(job)}>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => setSelectedJob(job)}
+                    >
                       View
                     </Button>
                   </td>
@@ -276,7 +436,10 @@ export default function JobClosure() {
 
               {filteredJobs.length === 0 && (
                 <tr>
-                  <td colSpan={columns.length} className="px-5 py-10 text-center text-gray-500">
+                  <td
+                    colSpan={columns.length}
+                    className="px-5 py-10 text-center text-gray-500"
+                  >
                     No job closure records found.
                   </td>
                 </tr>
@@ -290,12 +453,16 @@ export default function JobClosure() {
         </p>
       </div>
 
-      <Dialog open={!!selectedJob} onOpenChange={(open) => !open && setSelectedJob(null)}>
+      <Dialog
+        open={!!selectedJob}
+        onOpenChange={(open) => !open && setSelectedJob(null)}
+      >
         <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle>Job Closure Details</DialogTitle>
             <DialogDescription>
-              Review project completion, technical handover and commercial information.
+              Review project completion, technical handover and commercial
+              information.
             </DialogDescription>
           </DialogHeader>
 

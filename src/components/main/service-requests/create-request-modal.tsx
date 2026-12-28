@@ -16,6 +16,13 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 
+import {
+  assets,
+  clients,
+  projects,
+  sites,
+} from "../shared/rise-data";
+
 import type { RequestPriority, ServiceRequest } from "./data";
 
 interface CreateRequestModalProps {
@@ -33,6 +40,10 @@ const initialForm = {
   reportedBy: "",
   priority: "Medium" as RequestPriority,
   description: "",
+  assetId: "",
+  clientId: "",
+  siteId: "",
+  projectId: "",
 };
 
 export default function CreateRequestModal({
@@ -50,6 +61,40 @@ export default function CreateRequestModal({
     setForm((previous) => ({
       ...previous,
       [field]: value,
+    }));
+  };
+
+  const handleAssetChange = (assetId: string) => {
+    if (!assetId) {
+      setForm((previous) => ({
+        ...previous,
+        assetId: "",
+        clientId: "",
+        siteId: "",
+        projectId: "",
+      }));
+      return;
+    }
+
+    const asset = assets.find((item) => item.id === assetId);
+
+    if (!asset) return;
+
+    const site = sites.find((item) => item.id === asset.siteId);
+
+    const project = projects.find((item) =>
+      item.assetIds.includes(asset.id)
+    );
+
+    setForm((previous) => ({
+      ...previous,
+      assetId: asset.id,
+      clientId: asset.clientId,
+      siteId: asset.siteId,
+      projectId: project?.id ?? "",
+      equipment: asset.name,
+      equipmentId: asset.id,
+      location: site?.name ?? "",
     }));
   };
 
@@ -71,6 +116,14 @@ export default function CreateRequestModal({
     onOpenChange(nextOpen);
   };
 
+  const selectedClient = clients.find(
+    (item) => item.id === form.clientId
+  );
+
+  const selectedSite = sites.find(
+    (item) => item.id === form.siteId
+  );
+
   return (
     <Dialog open={open} onOpenChange={handleClose}>
       <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
@@ -90,6 +143,43 @@ export default function CreateRequestModal({
             <h3 className="text-sm font-semibold text-gray-800 dark:text-white">
               Equipment Information
             </h3>
+
+            <div className="space-y-2">
+              <Label htmlFor="registeredAsset">
+                Registered Equipment
+              </Label>
+
+              <select
+                id="registeredAsset"
+                value={form.assetId}
+                onChange={(event) =>
+                  handleAssetChange(event.target.value)
+                }
+                className="h-11 w-full rounded-lg border border-gray-300 bg-transparent px-3 text-sm text-gray-800 outline-none focus:border-brand-500 dark:border-gray-700 dark:text-white"
+              >
+                <option value="">Not registered / Enter manually</option>
+
+                {assets.map((asset) => {
+                  const client = clients.find(
+                    (item) => item.id === asset.clientId
+                  );
+
+                  return (
+                    <option key={asset.id} value={asset.id}>
+                      {asset.name} · {asset.model} · {asset.id} · {client?.name}
+                    </option>
+                  );
+                })}
+              </select>
+
+              {form.assetId && (
+                <p className="text-xs text-green-600 dark:text-green-400">
+                  Linked to the Equipment Register
+                  {selectedClient ? ` · ${selectedClient.name}` : ""}
+                  {selectedSite ? ` · ${selectedSite.name}` : ""}
+                </p>
+              )}
+            </div>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-2">

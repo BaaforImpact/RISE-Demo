@@ -1,3 +1,4 @@
+
 import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -5,11 +6,19 @@ import { Card, CardContent } from "@/components/ui/card";
 import { priorityStyles, statusStyles } from "./constants";
 import type { ServiceRequest } from "./data";
 
-function DetailField({ label, children }: { label: string; children: ReactNode }) {
+function DetailField({
+    label,
+    children,
+}: {
+    label: string;
+    children: ReactNode;
+}) {
     return (
         <div>
             <p className="text-xs text-gray-500">{label}</p>
-            <div className="mt-1 font-medium text-gray-800 dark:text-white">{children}</div>
+            <div className="mt-1 font-medium text-gray-800 dark:text-white">
+                {children}
+            </div>
         </div>
     );
 }
@@ -17,10 +26,17 @@ function DetailField({ label, children }: { label: string; children: ReactNode }
 interface RequestDetailsProps {
     request: ServiceRequest;
     onClose: () => void;
+    onApprove: () => void;
 }
 
-export default function RequestDetails({ request, onClose }: RequestDetailsProps) {
-    const isResolved = request.status === "Approved" || request.status === "Rejected";
+export default function RequestDetails({
+    request,
+    onClose,
+    onApprove,
+}: RequestDetailsProps) {
+    const isResolved =
+        request.status === "Approved" ||
+        request.status === "Rejected";
 
     return (
         <Card>
@@ -34,6 +50,7 @@ export default function RequestDetails({ request, onClose }: RequestDetailsProps
                             {request.id}
                         </h2>
                     </div>
+
                     <Button variant="outline" onClick={onClose}>
                         Close Details
                     </Button>
@@ -43,14 +60,29 @@ export default function RequestDetails({ request, onClose }: RequestDetailsProps
                     <DetailField label="Equipment">
                         {request.equipment} ({request.equipmentId})
                     </DetailField>
-                    <DetailField label="Location">{request.location}</DetailField>
-                    <DetailField label="Reported By">{request.reportedBy}</DetailField>
-                    <DetailField label="Reported Date">{request.date}</DetailField>
-                    <DetailField label="Priority">
-                        <Badge className={priorityStyles[request.priority]}>{request.priority}</Badge>
+
+                    <DetailField label="Location">
+                        {request.location}
                     </DetailField>
+
+                    <DetailField label="Reported By">
+                        {request.reportedBy}
+                    </DetailField>
+
+                    <DetailField label="Reported Date">
+                        {request.date}
+                    </DetailField>
+
+                    <DetailField label="Priority">
+                        <Badge className={priorityStyles[request.priority]}>
+                            {request.priority}
+                        </Badge>
+                    </DetailField>
+
                     <DetailField label="Status">
-                        <Badge className={statusStyles[request.status]}>{request.status}</Badge>
+                        <Badge className={statusStyles[request.status]}>
+                            {request.status}
+                        </Badge>
                     </DetailField>
                 </div>
 
@@ -58,6 +90,7 @@ export default function RequestDetails({ request, onClose }: RequestDetailsProps
                     <h3 className="font-semibold text-gray-800 dark:text-white">
                         Issue Description
                     </h3>
+
                     <p className="mt-2 text-sm leading-6 text-gray-600 dark:text-gray-300">
                         {request.description}
                     </p>
@@ -66,10 +99,11 @@ export default function RequestDetails({ request, onClose }: RequestDetailsProps
                 <div className="flex flex-wrap gap-3 border-t border-gray-200 pt-4 dark:border-gray-800">
                     <Button
                         disabled={isResolved}
-                        onClick={() => alert("Approval workflow will be implemented next.")}
+                        onClick={onApprove}
                     >
                         Approve Request
                     </Button>
+
                     <Button variant="outline" onClick={onClose}>
                         Close
                     </Button>

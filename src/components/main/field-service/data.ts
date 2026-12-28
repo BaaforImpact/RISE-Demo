@@ -1,3 +1,4 @@
+
 import { workOrders } from "../work-orders/data";
 
 export type ReportStatus = "Source Report" | "Draft" | "Submitted";
@@ -8,12 +9,24 @@ export type EquipmentCondition =
   | "Needs Monitoring"
   | "Requires Repair";
 
+export interface FieldServiceCosting {
+  labourHours: string;
+  hourlyRate: string;
+  partsCost: string;
+  additionalCost: string;
+}
+
 export interface FieldServiceReport {
   id: string;
   workOrderId: string;
   projectId: string;
   projectReference: string;
   projectTitle: string;
+
+  assetId?: string;
+  clientId?: string;
+  siteId?: string;
+
   client: string;
   equipment: string;
   equipmentId: string;
@@ -33,6 +46,7 @@ export interface FieldServiceReport {
 
   equipmentCondition: EquipmentCondition;
   hoursWorked: string;
+  costing?: FieldServiceCosting;
   status: ReportStatus;
   sourceDocument: string;
 }
@@ -55,6 +69,11 @@ const createSourceReport = (
     id,
     workOrderId: order?.id ?? "Not linked",
     projectId,
+
+    assetId: order?.assetId,
+    clientId: order?.clientId,
+    siteId: order?.siteId,
+
     projectReference: order?.projectReference ?? "Not specified",
     projectTitle: order?.projectTitle ?? "Not specified",
     client: order?.client ?? "Not specified",

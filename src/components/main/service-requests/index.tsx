@@ -10,7 +10,7 @@ import { priorityStyles, statusStyles } from "./constants";
 import { serviceRequests, type ServiceRequest } from "./data";
 import RequestDetails from "./request-details";
 import CreateRequestModal from "./create-request-modal";
-
+import { addWorkOrderFromRequest } from "../shared/workflow-store";
 const columns = ["Request", "Equipment", "Location", "Reported By", "Priority", "Status", "Action"];
 
 const selectClassName =
@@ -51,7 +51,29 @@ export default function ServiceRequests() {
             ...previous,
         ]);
     };
+    const approveRequest = (requestId: string) => {
+        const request = requests.find((item) => item.id === requestId);
 
+        if (!request || request.status === "Approved" || request.status === "Rejected") {
+            return;
+        }
+
+        // Create a work order before marking the request as approved.
+        addWorkOrderFromRequest(request);
+
+        const updatedRequest: ServiceRequest = {
+            ...request,
+            status: "Approved",
+        };
+
+        setRequests((previous) =>
+            previous.map((item) =>
+                item.id === requestId ? updatedRequest : item
+            )
+        );
+
+        setSelectedRequest(updatedRequest);
+    };
     const searchText = search.trim().toLowerCase();
 
     const filteredRequests = requests.filter((request) => {
@@ -226,7 +248,11 @@ export default function ServiceRequests() {
             </div>
 
             {selectedRequest && (
-                <RequestDetails request={selectedRequest} onClose={() => setSelectedRequest(null)} />
+                <RequestDetails
+                    request={selectedRequest}
+                    onClose={() => setSelectedRequest(null)}
+                    onApprove={() => approveRequest(selectedRequest.id)}
+                />
             )}
 
             <CreateRequestModal

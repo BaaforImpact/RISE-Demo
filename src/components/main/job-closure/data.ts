@@ -1,3 +1,4 @@
+
 import { fieldServiceReports } from "../field-service/data";
 
 export type ClosureStatus =
@@ -19,6 +20,10 @@ export interface JobClosure {
   location: string;
   engineer: string;
   completionDate: string;
+
+  assetId?: string;
+  clientId?: string;
+  siteId?: string;
 
   labourHours: string;
   hourlyRate: string;
@@ -50,6 +55,10 @@ export const jobClosures: JobClosure[] = fieldServiceReports.map(
     model: report.model,
     serialNumber: report.serialNumber,
     location: report.location,
+
+    assetId: report.assetId,
+    clientId: report.clientId,
+    siteId: report.siteId,
 
     engineer: report.engineer,
     completionDate: report.serviceDate,

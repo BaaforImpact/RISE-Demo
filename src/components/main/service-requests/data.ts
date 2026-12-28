@@ -21,6 +21,10 @@ export interface ServiceRequest {
   priority: RequestPriority;
   status: RequestStatus;
   description: string;
+  assetId?: string;
+  clientId?: string;
+  siteId?: string;
+  projectId?: string;
 }
 
 export const serviceRequests: ServiceRequest[] = [

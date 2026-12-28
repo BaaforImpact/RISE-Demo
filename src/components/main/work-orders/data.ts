@@ -37,6 +37,9 @@ export interface WorkOrder {
   dueDate: string;
   description: string;
   recordType: "Illustrative demo record";
+  assetId?: string;
+  clientId?: string;
+  siteId?: string;
 }
 
 export const workOrders: WorkOrder[] = projects.map(
