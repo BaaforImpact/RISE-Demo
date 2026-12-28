@@ -86,7 +86,7 @@ export default function WorkOrders() {
             Work Orders
           </h1>
           <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-            Manage maintenance jobs, track execution and monitor work order progress.
+            Track project execution, equipment, service activities and work order progress.
           </p>
         </div>
 
@@ -182,7 +182,7 @@ export default function WorkOrders() {
                       {order.equipment}
                     </p>
                     <p className="text-xs text-gray-500 dark:text-gray-400">
-                      {order.equipmentId}
+                      Model: {order.model} · S/N: {order.serialNumber}
                     </p>
                   </TableCell>
 

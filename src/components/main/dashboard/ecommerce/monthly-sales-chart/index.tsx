@@ -1,11 +1,11 @@
-
 "use client";
 
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useTheme } from "@/context/theme-context";
 import type { ApexOptions } from "apexcharts";
 import dynamic from "next/dynamic";
-import { monthKeys } from "./data";
+
+import { projects } from "@/components/main/shared/rise-data";
 
 const ReactApexChart = dynamic(() => import("react-apexcharts"), {
   ssr: false,
@@ -14,17 +14,26 @@ const ReactApexChart = dynamic(() => import("react-apexcharts"), {
 export default function MonthlySalesChart() {
   const { theme } = useTheme();
 
-  const categories = monthKeys.map((key) =>
-    key.charAt(0).toUpperCase() + key.slice(1)
+  const categoryCounts = projects.reduce<Record<string, number>>(
+    (counts, project) => {
+      counts[project.serviceCategory] =
+        (counts[project.serviceCategory] ?? 0) + 1;
+
+      return counts;
+    },
+    {},
   );
 
+  const categories = Object.keys(categoryCounts);
+  const values = categories.map((category) => categoryCounts[category]);
+
   const options: ApexOptions = {
-    colors: ["#2563EB", "#EF4444"],
+    colors: ["#2563EB"],
 
     chart: {
       fontFamily: "Outfit, sans-serif",
       type: "bar",
-      height: 300,
+      height: 320,
       toolbar: {
         show: false,
       },
@@ -33,49 +42,34 @@ export default function MonthlySalesChart() {
 
     plotOptions: {
       bar: {
-        horizontal: false,
-        columnWidth: "45%",
+        horizontal: true,
+        barHeight: "55%",
         borderRadius: 5,
         borderRadiusApplication: "end",
       },
     },
 
     dataLabels: {
-      enabled: false,
-    },
-
-    stroke: {
-      show: false,
+      enabled: true,
+      style: {
+        fontSize: "11px",
+        colors: ["#FFFFFF"],
+      },
     },
 
     xaxis: {
       categories,
-      axisBorder: {
-        show: false,
-      },
-      axisTicks: {
-        show: false,
-      },
-      labels: {
-        style: {
-          colors: theme === "dark" ? "#94A3B8" : "#667085",
-          fontFamily: "Outfit, sans-serif",
-        },
-      },
-    },
-
-    yaxis: {
       min: 0,
-      forceNiceScale: true,
+      tickAmount: Math.max(1, projects.length),
       labels: {
         style: {
           colors: theme === "dark" ? "#94A3B8" : "#667085",
           fontFamily: "Outfit, sans-serif",
         },
-        formatter: (value: number) => Math.round(value).toString(),
+        formatter: (value: string) => Math.round(Number(value)).toString(),
       },
       title: {
-        text: "Number of Jobs",
+        text: "Number of documented projects",
         style: {
           color: theme === "dark" ? "#94A3B8" : "#667085",
           fontWeight: 400,
@@ -83,70 +77,56 @@ export default function MonthlySalesChart() {
       },
     },
 
-    legend: {
-      show: true,
-      position: "top",
-      horizontalAlign: "left",
-      fontFamily: "Outfit, sans-serif",
+    yaxis: {
       labels: {
-        colors: theme === "dark" ? "#D1D5DB" : "#364153",
-      },
-      markers: {
-        size: 5,
+        style: {
+          colors: theme === "dark" ? "#94A3B8" : "#667085",
+          fontFamily: "Outfit, sans-serif",
+        },
       },
     },
 
     grid: {
       borderColor: theme === "dark" ? "#1E2640" : "#F3F4F6",
       strokeDashArray: 4,
-      padding: {
-        left: 5,
-        right: 5,
-      },
-    },
-
-    fill: {
-      opacity: 1,
     },
 
     tooltip: {
       theme: theme === "dark" ? "dark" : "light",
       y: {
-        formatter: (value: number) => `${value} jobs`,
+        formatter: (value: number) => `${value} projects`,
       },
     },
-  };
 
-  const series = [
-    {
-      name: "Work Orders Opened",
-      data: [32, 40, 36, 48, 43, 52, 47, 55, 49, 58, 54, 62],
+    legend: {
+      show: false,
     },
-    {
-      name: "Work Orders Completed",
-      data: [26, 34, 39, 41, 46, 48, 45, 51, 52, 55, 57, 59],
-    },
-  ];
+  };
 
   return (
     <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white px-5 pt-5 pb-5 sm:px-6 sm:pt-6 dark:border-gray-800 dark:bg-white/3">
       <div className="mb-6">
         <h3 className="text-lg font-semibold text-gray-800 dark:text-white/90">
-          Work Order Activity
+          Projects by Service Category
         </h3>
 
         <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-          Monthly comparison of opened and completed work orders.
+          Breakdown of projects documented in the shared R.I.S.E. dataset.
         </p>
       </div>
 
       <ScrollArea className="max-w-full">
-        <div className="min-w-150 xl:min-w-full">
+        <div className="min-w-[320px]">
           <ReactApexChart
             options={options}
-            series={series}
+            series={[
+              {
+                name: "Projects",
+                data: values,
+              },
+            ]}
             type="bar"
-            height={300}
+            height={Math.max(260, categories.length * 58)}
           />
         </div>
       </ScrollArea>

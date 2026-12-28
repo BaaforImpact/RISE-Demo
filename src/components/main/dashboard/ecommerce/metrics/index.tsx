@@ -1,47 +1,66 @@
 "use client";
 
 import { BoxIcon, UsersIcon } from "@/icons";
-import { useTranslations } from "next-intl";
 import MetricCard from "./metric-card";
 
+import {
+  projects,
+  clients,
+  assets,
+} from "@/components/main/shared/rise-data";
+
+import { fieldServiceReports } from "@/components/main/field-service/data";
+
+const representedClientIds = new Set(
+  projects.map((project) => project.clientId),
+);
+
+const projectAssetIds = new Set(
+  projects.flatMap((project) => project.assetIds),
+);
+
 export default function EcommerceMetrics() {
-  const t = useTranslations("ecommerce.metrics");
+  const completedProjects = projects.filter(
+    (project) => project.status === "Completed",
+  ).length;
 
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:gap-6">
       <MetricCard
         icon={<BoxIcon />}
-        title={("Active Work Orders")}
-        value="48"
-        change="12%"
-        direction="up"
+        title="Documented Projects"
+        value={projects.length}
       />
 
       <MetricCard
         icon={<UsersIcon />}
-        title={("Open Service Requets")}
-        value="16"
+        title="Represented Clients"
+        value={representedClientIds.size}
         badge={
-          <span className="rounded-full bg-error-50 px-2.5 py-1 text-xs font-medium text-error-600 dark:bg-error-500/15 dark:text-error-400">
-            8 Urgent
+          <span className="rounded-full bg-blue-50 px-2.5 py-1 text-xs font-medium text-blue-600 dark:bg-blue-500/15 dark:text-blue-400">
+            {clients.filter((client) =>
+              representedClientIds.has(client.id),
+            ).length}{" "}
+            in project records
           </span>
         }
       />
 
       <MetricCard
-        icon={<UsersIcon />}
-        title={("Engineers Deployed")}
-        value="23"
-        change="3"
-        direction="up"
+        icon={<BoxIcon />}
+        title="Project Assets"
+        value={projectAssetIds.size}
       />
 
       <MetricCard
         icon={<BoxIcon />}
-        title={("Jobs Completed")}
-        value="124"
-        change="18%"
-        direction="up"
+        title="Completed Projects"
+        value={completedProjects}
+        badge={
+          <span className="rounded-full bg-success-50 px-2.5 py-1 text-xs font-medium text-success-600 dark:bg-success-500/15 dark:text-success-400">
+            {fieldServiceReports.length} source reports
+          </span>
+        }
       />
     </div>
   );

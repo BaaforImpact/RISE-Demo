@@ -1,176 +1,168 @@
-
 "use client";
 
 import { useTheme } from "@/context/theme-context";
 import type { ApexOptions } from "apexcharts";
 import dynamic from "next/dynamic";
-import { useMemo } from "react";
-import CardHeader from "./card-header";
 
 const ReactApexChart = dynamic(() => import("react-apexcharts"), {
   ssr: false,
 });
 
-const months = [
-  "Jan", "Feb", "Mar", "Apr", "May", "Jun",
-  "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
-];
-
-const workOrderData = [
+const performanceData = [
   {
-    name: "Work Orders Created",
-    data: [32, 40, 36, 48, 43, 52, 47, 55, 49, 58, 54, 62],
+    name: "Completed",
+    data: [52, 11],
   },
   {
-    name: "Work Orders Completed",
-    data: [26, 34, 39, 41, 46, 48, 45, 51, 52, 55, 57, 59],
+    name: "In Progress",
+    data: [2, 0],
   },
   {
-    name: "Work Orders Pending",
-    data: [12, 15, 13, 18, 16, 20, 17, 19, 16, 21, 18, 22],
+    name: "Pending",
+    data: [4, 2],
+  },
+  {
+    name: "Upcoming",
+    data: [0, 3],
   },
 ];
 
 export default function StatisticsChart() {
   const { theme } = useTheme();
 
-  const colors = ["#2563EB", "#16A34A", "#EF4444"];
+  const options: ApexOptions = {
+    colors: ["#16A34A", "#2563EB", "#F59E0B", "#8B5CF6"],
 
-  const series = useMemo(() => workOrderData, []);
+    chart: {
+      fontFamily: "Outfit, sans-serif",
+      height: 340,
+      type: "bar",
+      stacked: true,
+      toolbar: {
+        show: false,
+      },
+      background: "transparent",
+    },
 
-  const options: ApexOptions = useMemo(
-    () => ({
-      legend: {
-        show: true,
-        position: "top",
-        horizontalAlign: "left",
-        fontFamily: "Outfit, sans-serif",
-        labels: {
-          colors: theme === "dark" ? "#D1D5DB" : "#364153",
-        },
-        markers: {
-          size: 5,
+    plotOptions: {
+      bar: {
+        horizontal: false,
+        columnWidth: "38%",
+        borderRadius: 4,
+      },
+    },
+
+    dataLabels: {
+      enabled: false,
+    },
+
+    stroke: {
+      width: 1,
+      colors: [theme === "dark" ? "#111827" : "#FFFFFF"],
+    },
+
+    xaxis: {
+      categories: ["2025 Actual", "2026 Outlook"],
+      axisBorder: {
+        show: false,
+      },
+      axisTicks: {
+        show: false,
+      },
+      labels: {
+        style: {
+          colors: theme === "dark" ? "#94A3B8" : "#667085",
         },
       },
+    },
 
-      colors,
-
-      chart: {
-        fontFamily: "Outfit, sans-serif",
-        height: 310,
-        type: "area",
-        toolbar: {
-          show: false,
-        },
-        background: "transparent",
-      },
-
-      stroke: {
-        curve: "smooth",
-        width: 2,
-      },
-
-      fill: {
-        type: "gradient",
-        gradient: {
-          opacityFrom: 0.25,
-          opacityTo: 0.02,
+    yaxis: {
+      min: 0,
+      forceNiceScale: true,
+      title: {
+        text: "Number of projects",
+        style: {
+          color: theme === "dark" ? "#94A3B8" : "#667085",
+          fontWeight: 400,
         },
       },
+      labels: {
+        style: {
+          colors: theme === "dark" ? "#94A3B8" : "#667085",
+        },
+        formatter: (value: number) => Math.round(value).toString(),
+      },
+    },
 
+    legend: {
+      show: true,
+      position: "top",
+      horizontalAlign: "left",
+      labels: {
+        colors: theme === "dark" ? "#D1D5DB" : "#364153",
+      },
       markers: {
-        size: 0,
-        strokeColors: "#fff",
-        strokeWidth: 2,
-        hover: {
-          size: 5,
-        },
+        size: 5,
       },
+    },
 
-      grid: {
-        borderColor: theme === "dark" ? "#1E2640" : "#F3F4F6",
-        strokeDashArray: 4,
-        xaxis: {
-          lines: {
-            show: false,
-          },
-        },
-        yaxis: {
-          lines: {
-            show: true,
-          },
-        },
-      },
+    grid: {
+      borderColor: theme === "dark" ? "#1E2640" : "#F3F4F6",
+      strokeDashArray: 4,
+    },
 
-      dataLabels: {
-        enabled: false,
+    tooltip: {
+      theme: theme === "dark" ? "dark" : "light",
+      y: {
+        formatter: (value: number) => `${value} projects`,
       },
-
-      tooltip: {
-        theme: theme === "dark" ? "dark" : "light",
-        shared: true,
-        intersect: false,
-        y: {
-          formatter: (value: number) => `${value} work orders`,
-        },
-      },
-
-      xaxis: {
-        type: "category",
-        categories: months,
-        axisBorder: {
-          show: false,
-        },
-        axisTicks: {
-          show: false,
-        },
-        labels: {
-          style: {
-            fontSize: "12px",
-            fontFamily: "Outfit, sans-serif",
-            colors: theme === "dark" ? "#94A3B8" : "#6B7280",
-          },
-        },
-      },
-
-      yaxis: {
-        min: 0,
-        forceNiceScale: true,
-        labels: {
-          formatter: (value: number) => Math.round(value).toString(),
-          style: {
-            fontSize: "12px",
-            fontFamily: "Outfit, sans-serif",
-            colors: theme === "dark" ? "#94A3B8" : "#6B7280",
-          },
-        },
-      },
-    }),
-    [theme],
-  );
+    },
+  };
 
   return (
     <div className="rounded-2xl border border-gray-200 bg-white px-5 pt-5 pb-5 sm:px-6 sm:pt-6 dark:border-gray-800 dark:bg-white/3">
       <div className="mb-6">
         <h3 className="text-lg font-semibold text-gray-800 dark:text-white/90">
-          Work Order Trends
+          Annual Project Performance
         </h3>
 
         <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-          Monthly overview of work order creation, completion and pending jobs.
+          Historical 2025 results compared with the company profile's
+          2026 outlook.
         </p>
       </div>
 
       <div className="custom-scrollbar max-w-full overflow-x-auto">
-        <div className="min-w-150 xl:min-w-full">
+        <div className="min-w-[320px]">
           <ReactApexChart
             options={options}
-            series={series}
-            type="area"
-            height={310}
+            series={performanceData}
+            type="bar"
+            height={340}
           />
         </div>
       </div>
+
+      <div className="mt-4 grid grid-cols-1 gap-3 border-t border-gray-100 pt-4 text-xs text-gray-500 sm:grid-cols-2 dark:border-gray-800 dark:text-gray-400">
+        <p>
+          <span className="font-semibold text-gray-700 dark:text-gray-300">
+            2025:
+          </span>{" "}
+          58 total · 52 completed · 2 in progress · 4 pending
+        </p>
+
+        <p>
+          <span className="font-semibold text-gray-700 dark:text-gray-300">
+            2026 outlook:
+          </span>{" "}
+          16 total · 11 completed · 0 in progress · 2 pending · 3 upcoming
+        </p>
+      </div>
+
+      <p className="mt-2 text-xs text-gray-400 dark:text-gray-500">
+        Source: R.I.S.E. company profile. These are profile figures,
+        not live dashboard transactions.
+      </p>
     </div>
   );
 }
