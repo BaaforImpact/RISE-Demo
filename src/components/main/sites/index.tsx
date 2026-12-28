@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useMemo, useState } from "react";
@@ -5,6 +6,14 @@ import { useMemo, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
 import {
   assets,
@@ -16,6 +25,7 @@ import {
 export default function Sites() {
   const [search, setSearch] = useState("");
   const [selectedSiteId, setSelectedSiteId] = useState<string | null>(null);
+  const [isAddSiteOpen, setIsAddSiteOpen] = useState(false);
 
   const filteredSites = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -108,12 +118,18 @@ export default function Sites() {
             </p>
           </div>
 
-          <Input
-            placeholder="Search sites or clients..."
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            className="w-full sm:max-w-xs"
-          />
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+            <Input
+              placeholder="Search sites or clients..."
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              className="w-full sm:max-w-xs"
+            />
+
+            <Button onClick={() => setIsAddSiteOpen(true)}>
+              Add Site
+            </Button>
+          </div>
         </div>
 
         <div className="overflow-x-auto">
@@ -329,6 +345,102 @@ export default function Sites() {
           </div>
         </div>
       )}
+
+      {/* Add Site Modal */}
+      <Dialog open={isAddSiteOpen} onOpenChange={setIsAddSiteOpen}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Add New Site</DialogTitle>
+            <DialogDescription>
+              Register a client facility or operational location in the RISE system.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+            <div className="space-y-2">
+              <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                Site / Facility Name
+              </label>
+              <Input placeholder="e.g. CFEC Unit-C" />
+            </div>
+
+            <div className="space-y-2">
+              <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                Site ID
+              </label>
+              <Input
+                value="Generated automatically"
+                disabled
+                readOnly
+              />
+            </div>
+
+            <div className="space-y-2">
+              <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                Client Organisation
+              </label>
+              <select
+                defaultValue=""
+                className="h-11 w-full rounded-lg border border-gray-300 bg-transparent px-3 text-sm text-gray-800 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+              >
+                <option value="" disabled>
+                  Select a client
+                </option>
+                {clients.map((client) => (
+                  <option key={client.id} value={client.id}>
+                    {client.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="space-y-2">
+              <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                Location / Address
+              </label>
+              <Input placeholder="Enter site location or address" />
+            </div>
+
+            <div className="space-y-2">
+              <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                Site Contact Person
+              </label>
+              <Input placeholder="Enter contact person's name" />
+            </div>
+
+            <div className="space-y-2">
+              <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                Contact Number
+              </label>
+              <Input placeholder="Enter contact number" />
+            </div>
+
+            <div className="space-y-2 sm:col-span-2">
+              <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                Site Description
+              </label>
+              <textarea
+                rows={3}
+                placeholder="Enter facility details or additional notes..."
+                className="w-full rounded-lg border border-gray-300 bg-transparent px-3 py-2 text-sm text-gray-800 outline-none placeholder:text-gray-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:text-white"
+              />
+            </div>
+          </div>
+
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setIsAddSiteOpen(false)}
+            >
+              Cancel
+            </Button>
+            <Button type="button" disabled>
+              Save Site
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useMemo, useState } from "react";
@@ -5,6 +6,14 @@ import { useMemo, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
 import {
   assets,
@@ -18,7 +27,14 @@ export default function Equipment() {
   const [categoryFilter, setCategoryFilter] = useState("All");
   const [selectedAssetId, setSelectedAssetId] = useState<string | null>(null);
 
+  const [isAddEquipmentOpen, setIsAddEquipmentOpen] = useState(false);
+  const [newAssetClientId, setNewAssetClientId] = useState("");
+
   const categories = [...new Set(assets.map((asset) => asset.category))];
+
+  const availableSites = sites.filter(
+    (site) => site.clientId === newAssetClientId,
+  );
 
   const filteredAssets = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -123,7 +139,7 @@ export default function Equipment() {
 
       {/* Equipment Table */}
       <div className="overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
-        <div className="flex flex-col gap-4 border-b border-gray-200 p-5 dark:border-gray-800 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex flex-col gap-4 border-b border-gray-200 p-5 lg:flex-row lg:items-center lg:justify-between dark:border-gray-800">
           <div>
             <h2 className="text-lg font-semibold text-gray-800 dark:text-white">
               Registered Assets
@@ -133,7 +149,7 @@ export default function Equipment() {
             </p>
           </div>
 
-          <div className="flex flex-col gap-3 sm:flex-row">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
             <Input
               placeholder="Search equipment..."
               value={search}
@@ -153,6 +169,13 @@ export default function Equipment() {
                 </option>
               ))}
             </select>
+
+            <Button
+              onClick={() => setIsAddEquipmentOpen(true)}
+              className="whitespace-nowrap"
+            >
+              Add Equipment
+            </Button>
           </div>
         </div>
 
@@ -320,6 +343,158 @@ export default function Equipment() {
           </div>
         </div>
       )}
+
+      {/* Add Equipment Modal */}
+      <Dialog
+        open={isAddEquipmentOpen}
+        onOpenChange={setIsAddEquipmentOpen}
+      >
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Register New Equipment</DialogTitle>
+            <DialogDescription>
+              Add an industrial asset to a client's registered facility.
+              Equipment details should follow the available technical records.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+            <div className="space-y-2">
+              <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                Equipment Name
+              </label>
+              <Input placeholder="e.g. Superior Engine 16SGTD" />
+            </div>
+
+            <div className="space-y-2">
+              <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                Asset ID
+              </label>
+              <Input
+                value="Generated automatically"
+                disabled
+                readOnly
+              />
+            </div>
+
+            <div className="space-y-2">
+              <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                Client Organisation
+              </label>
+              <select
+                value={newAssetClientId}
+                onChange={(event) => setNewAssetClientId(event.target.value)}
+                className="h-11 w-full rounded-lg border border-gray-300 bg-transparent px-3 text-sm text-gray-800 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+              >
+                <option value="">Select a client</option>
+                {clients.map((client) => (
+                  <option key={client.id} value={client.id}>
+                    {client.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="space-y-2">
+              <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                Site / Facility
+              </label>
+              <select
+                key={newAssetClientId}
+                defaultValue=""
+                disabled={!newAssetClientId}
+                className="h-11 w-full rounded-lg border border-gray-300 bg-transparent px-3 text-sm text-gray-800 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 disabled:cursor-not-allowed disabled:opacity-50 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+              >
+                <option value="">
+                  {newAssetClientId ? "Select a site" : "Select a client first"}
+                </option>
+                {availableSites.map((site) => (
+                  <option key={site.id} value={site.id}>
+                    {site.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="space-y-2">
+              <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                Equipment Category
+              </label>
+              <select
+                defaultValue=""
+                className="h-11 w-full rounded-lg border border-gray-300 bg-transparent px-3 text-sm text-gray-800 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+              >
+                <option value="" disabled>
+                  Select equipment category
+                </option>
+                {categories.map((category) => (
+                  <option key={category} value={category}>
+                    {category}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="space-y-2">
+              <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                Manufacturer
+              </label>
+              <Input placeholder="e.g. Caterpillar, GE, Ariel" />
+            </div>
+
+            <div className="space-y-2">
+              <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                Model
+              </label>
+              <Input placeholder="Enter equipment model" />
+            </div>
+
+            <div className="space-y-2">
+              <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                Serial Number
+              </label>
+              <Input placeholder="Enter manufacturer's serial number" />
+            </div>
+
+            <div className="space-y-2">
+              <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                Installation / Commissioning Date
+              </label>
+              <Input type="date" />
+              <p className="text-xs text-gray-500 dark:text-gray-400">
+                Optional — enter only when verified.
+              </p>
+            </div>
+
+            <div className="space-y-2 sm:col-span-2">
+              <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                Technical Description / Notes
+              </label>
+              <textarea
+                rows={3}
+                placeholder="Enter equipment specifications or additional technical details..."
+                className="w-full rounded-lg border border-gray-300 bg-transparent px-3 py-2 text-sm text-gray-800 outline-none placeholder:text-gray-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:text-white"
+              />
+            </div>
+          </div>
+
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                setIsAddEquipmentOpen(false);
+                setNewAssetClientId("");
+              }}
+            >
+              Cancel
+            </Button>
+            <Button type="button" disabled>
+              Save Equipment
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
