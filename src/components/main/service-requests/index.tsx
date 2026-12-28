@@ -3,15 +3,7 @@
 import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHeader,
-    TableRow,
-} from "@/components/ui/table";
 import { BoxIcon, UsersIcon } from "@/icons";
 import MetricCard from "../dashboard/ecommerce/metrics/metric-card";
 import { priorityStyles, statusStyles } from "./constants";
@@ -19,7 +11,7 @@ import { serviceRequests, type ServiceRequest } from "./data";
 import RequestDetails from "./request-details";
 import CreateRequestModal from "./create-request-modal";
 
-const columns = ["Request ID", "Equipment", "Location", "Reported By", "Priority", "Status", "Date"];
+const columns = ["Request", "Equipment", "Location", "Reported By", "Priority", "Status", "Action"];
 
 const selectClassName =
     "h-10 rounded-lg border border-gray-300 bg-transparent px-3 text-sm text-gray-700 outline-none dark:border-gray-700 dark:text-gray-300";
@@ -111,8 +103,9 @@ export default function ServiceRequests() {
                 />
             </div>
 
-            <Card>
-                <CardContent className="space-y-5 p-5">
+            {/* Requests Table */}
+            <div className="rounded-xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
+                <div className="flex flex-col gap-4 border-b border-gray-200 p-5 dark:border-gray-800 xl:flex-row xl:items-center xl:justify-between">
                     <div>
                         <h2 className="text-lg font-semibold text-gray-800 dark:text-white">
                             All Service Requests
@@ -122,12 +115,12 @@ export default function ServiceRequests() {
                         </p>
                     </div>
 
-                    <div className="flex flex-col gap-3 lg:flex-row">
+                    <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
                         <Input
                             placeholder="Search request, equipment or location..."
                             value={search}
                             onChange={(event) => setSearch(event.target.value)}
-                            className="lg:max-w-sm"
+                            className="w-full sm:w-72"
                         />
                         <select
                             value={statusFilter}
@@ -153,68 +146,84 @@ export default function ServiceRequests() {
                             Reset Filters
                         </Button>
                     </div>
+                </div>
 
-                    <div className="overflow-x-auto">
-                        <Table>
-                            <TableHeader>
-                                <TableRow>
-                                    {columns.map((column) => (
-                                        <TableCell key={column} isHeader>{column}</TableCell>
-                                    ))}
-                                </TableRow>
-                            </TableHeader>
-                            <TableBody>
-                                {filteredRequests.map((request) => (
-                                    <TableRow key={request.id}>
-                                        <TableCell>
-                                            <button
-                                                type="button"
-                                                onClick={() => setSelectedRequest(request)}
-                                                className="font-medium text-brand-500 hover:underline"
-                                            >
-                                                {request.id}
-                                            </button>
-                                        </TableCell>
-                                        <TableCell>
-                                            <div className="font-medium text-gray-800 dark:text-white/90">
-                                                {request.equipment}
-                                            </div>
-                                            <div className="text-xs text-gray-500 dark:text-gray-400">
-                                                {request.equipmentId}
-                                            </div>
-                                        </TableCell>
-                                        <TableCell>{request.location}</TableCell>
-                                        <TableCell>{request.reportedBy}</TableCell>
-                                        <TableCell>
-                                            <Badge className={priorityStyles[request.priority]}>
-                                                {request.priority}
-                                            </Badge>
-                                        </TableCell>
-                                        <TableCell>
-                                            <Badge className={statusStyles[request.status]}>
-                                                {request.status}
-                                            </Badge>
-                                        </TableCell>
-                                        <TableCell>{request.date}</TableCell>
-                                    </TableRow>
+                <div className="overflow-x-auto">
+                    <table className="w-full min-w-[1050px] text-left text-sm">
+                        <thead className="border-b border-gray-200 bg-gray-50 dark:border-gray-800 dark:bg-white/[0.02]">
+                            <tr className="text-xs text-gray-500 dark:text-gray-400">
+                                {columns.map((column) => (
+                                    <th key={column} className="px-5 py-4 font-medium">{column}</th>
                                 ))}
+                            </tr>
+                        </thead>
 
-                                {filteredRequests.length === 0 && (
-                                    <TableRow>
-                                        <TableCell colSpan={columns.length} className="py-10 text-center text-gray-500">
-                                            No service requests match your filters.
-                                        </TableCell>
-                                    </TableRow>
-                                )}
-                            </TableBody>
-                        </Table>
-                    </div>
+                        <tbody className="divide-y divide-gray-200 dark:divide-gray-800">
+                            {filteredRequests.map((request) => (
+                                <tr key={request.id}>
+                                    <td className="px-5 py-4">
+                                        <p className="font-medium text-brand-500">{request.id}</p>
+                                        <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                                            {request.date}
+                                        </p>
+                                    </td>
 
-                    <p className="text-sm text-gray-500 dark:text-gray-400">
-                        Showing {filteredRequests.length} of {requests.length} requests
-                    </p>
-                </CardContent>
-            </Card>
+                                    <td className="px-5 py-4">
+                                        <p className="font-medium text-gray-800 dark:text-white">
+                                            {request.equipment}
+                                        </p>
+                                        <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                                            {request.equipmentId}
+                                        </p>
+                                    </td>
+
+                                    <td className="px-5 py-4 text-gray-600 dark:text-gray-300">
+                                        {request.location}
+                                    </td>
+
+                                    <td className="px-5 py-4 text-gray-600 dark:text-gray-300">
+                                        {request.reportedBy}
+                                    </td>
+
+                                    <td className="px-5 py-4">
+                                        <Badge className={priorityStyles[request.priority]}>
+                                            {request.priority}
+                                        </Badge>
+                                    </td>
+
+                                    <td className="px-5 py-4">
+                                        <Badge className={statusStyles[request.status]}>
+                                            {request.status}
+                                        </Badge>
+                                    </td>
+
+                                    <td className="px-5 py-4">
+                                        <Button
+                                            size="sm"
+                                            variant="outline"
+                                            onClick={() => setSelectedRequest(request)}
+                                        >
+                                            View
+                                        </Button>
+                                    </td>
+                                </tr>
+                            ))}
+
+                            {filteredRequests.length === 0 && (
+                                <tr>
+                                    <td colSpan={columns.length} className="px-5 py-10 text-center text-gray-500">
+                                        No service requests match your filters.
+                                    </td>
+                                </tr>
+                            )}
+                        </tbody>
+                    </table>
+                </div>
+
+                <p className="border-t border-gray-200 px-5 py-4 text-sm text-gray-500 dark:border-gray-800 dark:text-gray-400">
+                    Showing {filteredRequests.length} of {requests.length} requests
+                </p>
+            </div>
 
             {selectedRequest && (
                 <RequestDetails request={selectedRequest} onClose={() => setSelectedRequest(null)} />
