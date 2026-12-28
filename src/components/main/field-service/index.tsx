@@ -104,6 +104,28 @@ const emptyForm = {
   equipmentCondition: "Not assessed" as EquipmentCondition,
 };
 
+const costInputs = [
+  { field: "labourHours", label: "Labour Hours" },
+  { field: "hourlyRate", label: "Hourly Rate (PKR)" },
+  { field: "partsCost", label: "Parts and Materials (PKR)" },
+  { field: "additionalCost", label: "Additional Costs (PKR)" },
+] as const;
+
+const emptyCosting = {
+  labourHours: "",
+  hourlyRate: "",
+  partsCost: "",
+  additionalCost: "",
+};
+
+type Costing = typeof emptyCosting;
+type Report = FieldServiceReport & { costing?: Costing };
+
+const formatPKR = (amount: number) => `PKR ${amount.toLocaleString("en-PK")}`;
+
+const getTotalCost = ({ labourHours, hourlyRate, partsCost, additionalCost }: Costing) =>
+  Number(labourHours) * Number(hourlyRate) + Number(partsCost) + Number(additionalCost);
+
 const panelClassName =
   "rounded-xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]";
 const headingClassName = "text-lg font-semibold text-gray-800 dark:text-white";
@@ -135,11 +157,13 @@ function ReportSection({ title, value }: { title: string; value: string }) {
 }
 
 export default function FieldService() {
-  const [reports, setReports] = useState(fieldServiceReports);
-  const [selectedReport, setSelectedReport] = useState<FieldServiceReport | null>(null);
+  const [reports, setReports] = useState<Report[]>(fieldServiceReports);
+  const [selectedReport, setSelectedReport] = useState<Report | null>(null);
   const [isCreating, setIsCreating] = useState(false);
   const [search, setSearch] = useState("");
   const [form, setForm] = useState(emptyForm);
+  const [includeCosting, setIncludeCosting] = useState(false);
+  const [costing, setCosting] = useState(emptyCosting);
 
   const selectedWorkOrder = workOrders.find(({ id }) => id === form.workOrderId);
 
@@ -167,18 +191,24 @@ export default function FieldService() {
     setForm((previous) => ({ ...previous, [field]: value }));
   };
 
+  const resetForm = () => {
+    setForm(emptyForm);
+    setIncludeCosting(false);
+    setCosting(emptyCosting);
+  };
+
   const openForm = () => {
     setSelectedReport(null);
-    setForm(emptyForm);
+    resetForm();
     setIsCreating(true);
   };
 
   const closeForm = () => {
-    setForm(emptyForm);
+    resetForm();
     setIsCreating(false);
   };
 
-  const viewReport = (report: FieldServiceReport) => {
+  const viewReport = (report: Report) => {
     setSelectedReport(report);
     setIsCreating(false);
   };
@@ -188,7 +218,7 @@ export default function FieldService() {
 
     if (!selectedWorkOrder) return;
 
-    const newReport: FieldServiceReport = {
+    const newReport: Report = {
       ...form,
       id: `FSR-DEMO-${String(reports.length + 1).padStart(3, "0")}`,
       workOrderId: selectedWorkOrder.id,
@@ -203,7 +233,9 @@ export default function FieldService() {
       location: selectedWorkOrder.location,
       engineer: form.engineer.trim() || "Not specified",
       serviceDate: form.serviceDate || "Not specified",
-      hoursWorked: "Not provided",
+      hoursWorked:
+        includeCosting && costing.labourHours ? `${costing.labourHours} hrs` : "Not provided",
+      costing: includeCosting ? costing : undefined,
       status: "Draft",
       sourceDocument: "Created in RISE demo",
     };
@@ -397,6 +429,39 @@ export default function FieldService() {
               </section>
             ))}
 
+            <section className="space-y-4">
+              <label className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={includeCosting}
+                  onChange={(event) => setIncludeCosting(event.target.checked)}
+                  className="size-4"
+                />
+                <span className={subheadingClassName}>Add costing (optional)</span>
+              </label>
+
+              {includeCosting && (
+                <>
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    {costInputs.map(({ field, label }) => (
+                      <Field key={field} label={label}>
+                        <Input
+                          type="number"
+                          min="0"
+                          step="any"
+                          value={costing[field]}
+                          onChange={(event) =>
+                            setCosting((previous) => ({ ...previous, [field]: event.target.value }))
+                          }
+                        />
+                      </Field>
+                    ))}
+                  </div>
+                  <p className={subheadingClassName}>Total: {formatPKR(getTotalCost(costing))}</p>
+                </>
+              )}
+            </section>
+
             <div className="flex justify-end gap-3 border-t border-gray-200 pt-5 dark:border-gray-800">
               <Button type="button" variant="outline" onClick={closeForm}>
                 Cancel
@@ -455,6 +520,24 @@ export default function FieldService() {
             ))}
             <ReportSection title="Source Document" value={selectedReport.sourceDocument} />
           </div>
+
+          {selectedReport.costing && (
+            <div className="mt-6 space-y-3 border-t border-gray-200 pt-6 dark:border-gray-800">
+              <h3 className={subheadingClassName}>Costing</h3>
+              {costInputs.map(({ field, label }) => (
+                <div key={field} className="flex justify-between gap-3 text-sm">
+                  <span className="text-gray-500 dark:text-gray-400">{label}</span>
+                  <span className={strongClassName}>
+                    {selectedReport.costing?.[field] || "Not provided"}
+                  </span>
+                </div>
+              ))}
+              <div className={`flex justify-between gap-3 ${subheadingClassName}`}>
+                <span>Total Job Cost</span>
+                <span>{formatPKR(getTotalCost(selectedReport.costing))}</span>
+              </div>
+            </div>
+          )}
         </div>
       )}
     </div>

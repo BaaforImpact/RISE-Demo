@@ -60,6 +60,30 @@ const costFields = [
   ["Additional Costs", "additionalCost"],
 ] as const;
 
+// Dummy costing for the demo. Replace with real values from your data.
+const dummyCosts = [
+  { hours: 24, rate: 2500, parts: 35000, additional: 5000 },
+  { hours: 16, rate: 2500, parts: 22000, additional: 3000 },
+  { hours: 32, rate: 3000, parts: 48000, additional: 7000 },
+];
+
+const formatPKR = (amount: number) => `PKR ${amount.toLocaleString("en-PK")}`;
+
+const jobs: JobClosureRecord[] = jobClosures.map((job, index) => {
+  const { hours, rate, parts, additional } = dummyCosts[index % dummyCosts.length];
+  const labour = hours * rate;
+
+  return {
+    ...job,
+    labourHours: `${hours} hrs`,
+    hourlyRate: formatPKR(rate),
+    labourCost: formatPKR(labour),
+    partsCost: formatPKR(parts),
+    additionalCost: formatPKR(additional),
+    totalCost: formatPKR(labour + parts + additional),
+  };
+});
+
 const panelClassName =
   "rounded-xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]";
 const subheadingClassName = "text-sm font-semibold text-gray-800 dark:text-white";
@@ -157,7 +181,7 @@ export default function JobClosure() {
 
   const query = search.trim().toLowerCase();
 
-  const filteredJobs = jobClosures.filter((job) =>
+  const filteredJobs = jobs.filter((job) =>
     [
       job.id,
       job.workOrderId,
@@ -173,7 +197,7 @@ export default function JobClosure() {
   );
 
   const countByStatus = (status: ClosureStatus) =>
-    jobClosures.filter((job) => job.closureStatus === status).length;
+    jobs.filter((job) => job.closureStatus === status).length;
 
   return (
     <div className="space-y-6">
@@ -187,21 +211,10 @@ export default function JobClosure() {
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:gap-6 xl:grid-cols-4">
-        <MetricCard icon={<BoxIcon />} title="Total Records" value={String(jobClosures.length)} />
+        <MetricCard icon={<BoxIcon />} title="Total Records" value={String(jobs.length)} />
         <MetricCard icon={<BoxIcon />} title="Technical Records" value={String(countByStatus("Technical Record"))} />
         <MetricCard icon={<BoxIcon />} title="Awaiting Review" value={String(countByStatus("Awaiting Review"))} />
         <MetricCard icon={<BoxIcon />} title="Closed Jobs" value={String(countByStatus("Closed"))} />
-      </div>
-
-      <div className="rounded-xl border border-gray-200 bg-gray-50 p-5 dark:border-gray-800 dark:bg-white/[0.03]">
-        <h2 className="font-semibold text-gray-800 dark:text-white">
-          Commercial costing information unavailable
-        </h2>
-        <p className="mt-1 text-sm leading-6 text-gray-600 dark:text-gray-400">
-          The supplied R.I.S.E. documents contain technical project information but do not
-          establish labour rates, material prices, additional expenses or commercial approval
-          rules. Financial values are therefore not displayed as estimates.
-        </p>
       </div>
 
       <div className={panelClassName}>
@@ -249,7 +262,7 @@ export default function JobClosure() {
                   </td>
                   <td className={cellClassName}>{job.workOrderId}</td>
                   <td className={cellClassName}>{job.completionDate}</td>
-                  <td className={cellClassName}>{job.totalCost || "Not provided"}</td>
+                  <td className={cellClassName}>{job.totalCost}</td>
                   <td className="px-5 py-4">
                     <Badge className={statusStyles[job.closureStatus]}>{job.closureStatus}</Badge>
                   </td>
@@ -273,7 +286,7 @@ export default function JobClosure() {
         </div>
 
         <p className={`px-5 py-4 ${mutedClassName} ${dividerClassName}`}>
-          Showing {filteredJobs.length} of {jobClosures.length} records
+          Showing {filteredJobs.length} of {jobs.length} records
         </p>
       </div>
 
