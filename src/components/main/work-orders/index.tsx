@@ -6,13 +6,6 @@ import MetricCard from "../dashboard/ecommerce/metrics/metric-card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { useRouter } from "@/i18n/navigation";
 import { BoxIcon, UsersIcon } from "@/icons";
 
@@ -41,10 +34,10 @@ const columns = [
   "Priority",
   "Status",
   "Due Date",
+  "Action",
 ];
 
-const cellClassName =
-  "whitespace-nowrap px-5 py-4 text-sm text-gray-600 dark:text-gray-300";
+const cellClassName = "px-5 py-4 text-gray-600 dark:text-gray-300";
 
 const selectClassName =
   "h-11 rounded-lg border border-gray-300 bg-transparent pl-3 pr-9 text-sm text-gray-800 dark:border-gray-700 dark:text-white";
@@ -146,72 +139,68 @@ export default function WorkOrders() {
         </div>
 
         <div className="overflow-x-auto">
-          <Table>
-            <TableHeader className="border-b border-gray-200 dark:border-gray-800">
-              <TableRow>
+          <table className="w-full min-w-[1100px] text-left text-sm">
+            <thead className="border-b border-gray-200 bg-gray-50 dark:border-gray-800 dark:bg-white/[0.02]">
+              <tr className="text-xs text-gray-500 dark:text-gray-400">
                 {columns.map((column) => (
-                  <TableCell
-                    key={column}
-                    isHeader
-                    className="whitespace-nowrap px-5 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400"
-                  >
-                    {column}
-                  </TableCell>
+                  <th key={column} className="px-5 py-4 font-medium">{column}</th>
                 ))}
-              </TableRow>
-            </TableHeader>
+              </tr>
+            </thead>
 
-            <TableBody className="divide-y divide-gray-100 dark:divide-gray-800">
+            <tbody className="divide-y divide-gray-200 dark:divide-gray-800">
               {filteredOrders.map((order) => (
-                <TableRow key={order.id}>
-                  <TableCell className={cellClassName}>
-                    <button
-                      type="button"
-                      onClick={() => router.push(`/work-orders/${order.id}`)}
-                      className="text-left font-medium text-brand-500 hover:underline"
-                    >
-                      {order.id}
-                      <span className="mt-1 block text-xs text-gray-500 dark:text-gray-400">
-                        {order.requestId}
-                      </span>
-                    </button>
-                  </TableCell>
+                <tr key={order.id}>
+                  <td className="px-5 py-4">
+                    <p className="font-medium text-brand-500">{order.id}</p>
+                    <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                      {order.requestId}
+                    </p>
+                  </td>
 
-                  <TableCell className={cellClassName}>
-                    <p className="font-medium text-gray-800 dark:text-white/90">
+                  <td className="px-5 py-4">
+                    <p className="font-medium text-gray-800 dark:text-white">
                       {order.equipment}
                     </p>
-                    <p className="text-xs text-gray-500 dark:text-gray-400">
-                      Model: {order.model} · S/N: {order.serialNumber}
+                    <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                      {order.model} · S/N: {order.serialNumber}
                     </p>
-                  </TableCell>
+                  </td>
 
-                  <TableCell className={cellClassName}>{order.location}</TableCell>
-                  <TableCell className={cellClassName}>{order.assignedTo}</TableCell>
+                  <td className={cellClassName}>{order.location}</td>
+                  <td className={cellClassName}>{order.assignedTo}</td>
 
-                  <TableCell className={cellClassName}>
+                  <td className="px-5 py-4">
                     <Badge className={priorityStyles[order.priority]}>{order.priority}</Badge>
-                  </TableCell>
+                  </td>
 
-                  <TableCell className={cellClassName}>
+                  <td className="px-5 py-4">
                     <Badge className={statusStyles[order.status]}>{order.status}</Badge>
-                  </TableCell>
+                  </td>
 
-                  <TableCell className={cellClassName}>{order.dueDate}</TableCell>
-                </TableRow>
+                  <td className={cellClassName}>{order.dueDate}</td>
+
+                  <td className="px-5 py-4">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => router.push(`/work-orders/${order.id}`)}
+                    >
+                      View
+                    </Button>
+                  </td>
+                </tr>
               ))}
 
               {filteredOrders.length === 0 && (
-                <TableRow>
-                  <TableCell colSpan={columns.length}>
-                    <div className="py-8 text-center text-sm text-gray-500">
-                      No work orders match your search.
-                    </div>
-                  </TableCell>
-                </TableRow>
+                <tr>
+                  <td colSpan={columns.length} className="px-5 py-10 text-center text-gray-500">
+                    No work orders match your search.
+                  </td>
+                </tr>
               )}
-            </TableBody>
-          </Table>
+            </tbody>
+          </table>
         </div>
 
         <div className="border-t border-gray-200 px-5 py-4 dark:border-gray-800">

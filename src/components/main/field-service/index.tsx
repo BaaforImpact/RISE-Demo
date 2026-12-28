@@ -1,12 +1,15 @@
 "use client";
 
-import { useMemo, useState, type FormEvent } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { BoxIcon } from "@/icons";
 
+import MetricCard from "../dashboard/ecommerce/metrics/metric-card";
+import { workOrders } from "../work-orders/data";
 import {
   fieldServiceReports,
   type EquipmentCondition,
@@ -14,27 +17,78 @@ import {
   type ReportStatus,
 } from "./data";
 
-import { workOrders } from "../work-orders/data";
-
 const statusStyles: Record<ReportStatus, string> = {
-  "Source Report":
-    "bg-blue-50 text-blue-700 dark:bg-blue-500/15 dark:text-blue-400",
-  Draft:
-    "bg-warning-50 text-warning-700 dark:bg-warning-500/15 dark:text-warning-400",
-  Submitted:
-    "bg-success-50 text-success-700 dark:bg-success-500/15 dark:text-success-400",
+  "Source Report": "bg-blue-50 text-blue-700 dark:bg-blue-500/15 dark:text-blue-400",
+  Draft: "bg-warning-50 text-warning-700 dark:bg-warning-500/15 dark:text-warning-400",
+  Submitted: "bg-success-50 text-success-700 dark:bg-success-500/15 dark:text-success-400",
 };
 
 const conditionStyles: Record<EquipmentCondition, string> = {
-  "Not assessed":
-    "bg-gray-100 text-gray-700 dark:bg-gray-500/15 dark:text-gray-400",
-  Operational:
-    "bg-success-50 text-success-700 dark:bg-success-500/15 dark:text-success-400",
-  "Needs Monitoring":
-    "bg-warning-50 text-warning-700 dark:bg-warning-500/15 dark:text-warning-400",
-  "Requires Repair":
-    "bg-error-50 text-error-700 dark:bg-error-500/15 dark:text-error-400",
+  "Not assessed": "bg-gray-100 text-gray-700 dark:bg-gray-500/15 dark:text-gray-400",
+  Operational: "bg-success-50 text-success-700 dark:bg-success-500/15 dark:text-success-400",
+  "Needs Monitoring": "bg-warning-50 text-warning-700 dark:bg-warning-500/15 dark:text-warning-400",
+  "Requires Repair": "bg-error-50 text-error-700 dark:bg-error-500/15 dark:text-error-400",
 };
+
+const columns = ["Report", "Project / Client", "Equipment", "Engineer", "Condition", "Status", "Action"];
+
+const textSections = [
+  {
+    field: "findings",
+    title: "Technical Inspection and Findings",
+    detailTitle: "Inspection Findings",
+    rows: 4,
+    placeholder:
+      "Record pre-inspection condition, dismantling observations, component inspection and identified defects...",
+  },
+  {
+    field: "workPerformed",
+    title: "Work Performed",
+    detailTitle: "Work Performed",
+    rows: 4,
+    placeholder:
+      "Record dismantling, cleaning, repairs, refurbishment, assembly, servicing and other work completed...",
+  },
+  {
+    field: "measurements",
+    title: "Measurements and Technical Parameters",
+    detailTitle: "Measurements and Technical Parameters",
+    rows: 4,
+    placeholder:
+      "Enter measured clearances, alignment readings, torque values, run hours, operating parameters and units. Do not enter estimated values.",
+  },
+  {
+    field: "materialsUsed",
+    title: "Materials and Parts Consumed",
+    detailTitle: "Materials and Parts Consumed",
+    rows: 3,
+    placeholder: "Record part descriptions, part numbers, quantities and material references...",
+  },
+  {
+    field: "testingCommissioning",
+    title: "Testing and Commissioning",
+    detailTitle: "Testing and Commissioning",
+    rows: 4,
+    placeholder:
+      "Record startup checks, trial runs, load testing, alarm/interlock verification and performance observations...",
+  },
+  {
+    field: "recommendations",
+    title: "Recommendations and Outstanding Issues",
+    detailTitle: "Recommendations",
+    rows: 3,
+    placeholder:
+      "Record technical recommendations, pending work, monitoring requirements and follow-up actions...",
+  },
+  {
+    field: "handoverNotes",
+    title: "Conclusion and Handover",
+    detailTitle: "Conclusion and Handover",
+    rows: 3,
+    placeholder:
+      "Record the technical conclusion, handover status, client observations and outstanding sign-off requirements...",
+  },
+] as const;
 
 const emptyForm = {
   workOrderId: workOrders[0]?.id ?? "",
@@ -50,43 +104,29 @@ const emptyForm = {
   equipmentCondition: "Not assessed" as EquipmentCondition,
 };
 
-function MetricCard({
-  title,
-  value,
-  description,
-}: {
-  title: string;
-  value: number;
-  description: string;
-}) {
+const panelClassName =
+  "rounded-xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]";
+const headingClassName = "text-lg font-semibold text-gray-800 dark:text-white";
+const subheadingClassName = "text-sm font-semibold text-gray-800 dark:text-white";
+const mutedClassName = "text-sm text-gray-500 dark:text-gray-400";
+const captionClassName = "text-xs text-gray-500 dark:text-gray-400";
+const strongClassName = "font-medium text-gray-800 dark:text-white";
+const selectClassName =
+  "h-11 w-full rounded-lg border border-gray-300 bg-transparent px-3 text-sm text-gray-800 dark:border-gray-700 dark:text-white";
+
+function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="rounded-xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03]">
-      <p className="text-sm text-gray-500 dark:text-gray-400">{title}</p>
-
-      <h3 className="mt-2 text-2xl font-semibold text-gray-800 dark:text-white">
-        {value}
-      </h3>
-
-      <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-        {description}
-      </p>
-    </div>
+    <label className="block space-y-2">
+      <span className="text-sm font-medium text-gray-700 dark:text-gray-300">{label}</span>
+      {children}
+    </label>
   );
 }
 
-function ReportSection({
-  title,
-  value,
-}: {
-  title: string;
-  value: string;
-}) {
+function ReportSection({ title, value }: { title: string; value: string }) {
   return (
     <div className="space-y-1">
-      <h3 className="text-sm font-semibold text-gray-800 dark:text-white">
-        {title}
-      </h3>
-
+      <h3 className={subheadingClassName}>{title}</h3>
       <p className="whitespace-pre-wrap text-sm leading-6 text-gray-600 dark:text-gray-300">
         {value || "Not recorded"}
       </p>
@@ -96,48 +136,50 @@ function ReportSection({
 
 export default function FieldService() {
   const [reports, setReports] = useState(fieldServiceReports);
-  const [selectedReport, setSelectedReport] =
-    useState<FieldServiceReport | null>(null);
-
+  const [selectedReport, setSelectedReport] = useState<FieldServiceReport | null>(null);
   const [isCreating, setIsCreating] = useState(false);
   const [search, setSearch] = useState("");
   const [form, setForm] = useState(emptyForm);
 
-  const selectedWorkOrder = workOrders.find(
-    (order) => order.id === form.workOrderId,
+  const selectedWorkOrder = workOrders.find(({ id }) => id === form.workOrderId);
+
+  const query = search.trim().toLowerCase();
+
+  const filteredReports = reports.filter((report) =>
+    [
+      report.id,
+      report.workOrderId,
+      report.projectTitle,
+      report.projectReference,
+      report.client,
+      report.equipment,
+      report.model,
+      report.serialNumber,
+      report.engineer,
+      report.location,
+    ].some((value) => value.toLowerCase().includes(query)),
   );
 
-  const filteredReports = useMemo(() => {
-    const query = search.toLowerCase();
+  const countByStatus = (status: ReportStatus) =>
+    reports.filter((report) => report.status === status).length;
 
-    return reports.filter((report) =>
-      [
-        report.id,
-        report.workOrderId,
-        report.projectTitle,
-        report.projectReference,
-        report.client,
-        report.equipment,
-        report.model,
-        report.serialNumber,
-        report.engineer,
-        report.location,
-      ].some((value) => value.toLowerCase().includes(query)),
-    );
-  }, [reports, search]);
+  const updateField = (field: keyof typeof emptyForm, value: string) => {
+    setForm((previous) => ({ ...previous, [field]: value }));
+  };
 
-  const updateField = (
-    field: keyof typeof emptyForm,
-    value: string,
-  ) => {
-    setForm((previous) => ({
-      ...previous,
-      [field]: value,
-    }));
+  const openForm = () => {
+    setSelectedReport(null);
+    setForm(emptyForm);
+    setIsCreating(true);
   };
 
   const closeForm = () => {
     setForm(emptyForm);
+    setIsCreating(false);
+  };
+
+  const viewReport = (report: FieldServiceReport) => {
+    setSelectedReport(report);
     setIsCreating(false);
   };
 
@@ -147,32 +189,20 @@ export default function FieldService() {
     if (!selectedWorkOrder) return;
 
     const newReport: FieldServiceReport = {
+      ...form,
       id: `FSR-DEMO-${String(reports.length + 1).padStart(3, "0")}`,
-
       workOrderId: selectedWorkOrder.id,
       projectId: selectedWorkOrder.projectId,
       projectReference: selectedWorkOrder.projectReference,
       projectTitle: selectedWorkOrder.projectTitle,
       client: selectedWorkOrder.client,
-
       equipment: selectedWorkOrder.equipment,
       equipmentId: selectedWorkOrder.equipmentId,
       model: selectedWorkOrder.model,
       serialNumber: selectedWorkOrder.serialNumber,
       location: selectedWorkOrder.location,
-
       engineer: form.engineer.trim() || "Not specified",
       serviceDate: form.serviceDate || "Not specified",
-
-      findings: form.findings,
-      workPerformed: form.workPerformed,
-      measurements: form.measurements,
-      materialsUsed: form.materialsUsed,
-      testingCommissioning: form.testingCommissioning,
-      recommendations: form.recommendations,
-      handoverNotes: form.handoverNotes,
-
-      equipmentCondition: form.equipmentCondition,
       hoursWorked: "Not provided",
       status: "Draft",
       sourceDocument: "Created in RISE demo",
@@ -183,80 +213,33 @@ export default function FieldService() {
     closeForm();
   };
 
-  const sourceCount = reports.filter(
-    (report) => report.status === "Source Report",
-  ).length;
-
-  const draftCount = reports.filter(
-    (report) => report.status === "Draft",
-  ).length;
-
-  const submittedCount = reports.filter(
-    (report) => report.status === "Submitted",
-  ).length;
-
   return (
     <div className="space-y-6">
-      {/* Header */}
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
           <h1 className="text-2xl font-semibold text-gray-800 dark:text-white/90">
             Field Service Reports
           </h1>
-
-          <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-            Document technical inspections, engineering work, testing and
-            equipment handover.
+          <p className={`mt-1 ${mutedClassName}`}>
+            Document technical inspections, engineering work, testing and equipment handover.
           </p>
         </div>
 
-        <Button
-          onClick={() => {
-            setSelectedReport(null);
-            setForm(emptyForm);
-            setIsCreating(true);
-          }}
-        >
-          Create Service Report
-        </Button>
+        <Button onClick={openForm}>Create Service Report</Button>
       </div>
 
-      {/* Metrics */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <MetricCard
-          title="Total Reports"
-          value={reports.length}
-          description="All available report records"
-        />
-
-        <MetricCard
-          title="Source Reports"
-          value={sourceCount}
-          description="Based on supplied technical reports"
-        />
-
-        <MetricCard
-          title="Drafts"
-          value={draftCount}
-          description="New demo reports awaiting completion"
-        />
-
-        <MetricCard
-          title="Submitted"
-          value={submittedCount}
-          description="Reports submitted in the demo workflow"
-        />
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:gap-6 xl:grid-cols-4">
+        <MetricCard icon={<BoxIcon />} title="Total Reports" value={String(reports.length)} />
+        <MetricCard icon={<BoxIcon />} title="Source Reports" value={String(countByStatus("Source Report"))} />
+        <MetricCard icon={<BoxIcon />} title="Drafts" value={String(countByStatus("Draft"))} />
+        <MetricCard icon={<BoxIcon />} title="Submitted" value={String(countByStatus("Submitted"))} />
       </div>
 
-      {/* Reports Table */}
-      <div className="rounded-xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
-        <div className="flex flex-col gap-4 border-b border-gray-200 p-5 sm:flex-row sm:items-center sm:justify-between dark:border-gray-800">
+      <div className={panelClassName}>
+        <div className="flex flex-col gap-4 border-b border-gray-200 p-5 dark:border-gray-800 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h2 className="text-lg font-semibold text-gray-800 dark:text-white">
-              Technical Service Reports
-            </h2>
-
-            <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+            <h2 className={headingClassName}>Technical Service Reports</h2>
+            <p className={`mt-1 ${mutedClassName}`}>
               Review project-linked field service documentation.
             </p>
           </div>
@@ -273,13 +256,9 @@ export default function FieldService() {
           <table className="w-full min-w-[1050px] text-left text-sm">
             <thead className="border-b border-gray-200 bg-gray-50 dark:border-gray-800 dark:bg-white/[0.02]">
               <tr className="text-xs text-gray-500 dark:text-gray-400">
-                <th className="px-5 py-4 font-medium">Report</th>
-                <th className="px-5 py-4 font-medium">Project / Client</th>
-                <th className="px-5 py-4 font-medium">Equipment</th>
-                <th className="px-5 py-4 font-medium">Engineer</th>
-                <th className="px-5 py-4 font-medium">Condition</th>
-                <th className="px-5 py-4 font-medium">Status</th>
-                <th className="px-5 py-4 font-medium">Action</th>
+                {columns.map((column) => (
+                  <th key={column} className="px-5 py-4 font-medium">{column}</th>
+                ))}
               </tr>
             </thead>
 
@@ -287,60 +266,30 @@ export default function FieldService() {
               {filteredReports.map((report) => (
                 <tr key={report.id}>
                   <td className="px-5 py-4">
-                    <p className="font-medium text-brand-500">
-                      {report.id}
-                    </p>
-
-                    <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                      {report.workOrderId}
-                    </p>
+                    <p className="font-medium text-brand-500">{report.id}</p>
+                    <p className={`mt-1 ${captionClassName}`}>{report.workOrderId}</p>
                   </td>
-
                   <td className="max-w-xs px-5 py-4">
-                    <p className="font-medium text-gray-800 dark:text-white">
-                      {report.projectTitle}
-                    </p>
-
-                    <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                      {report.client}
-                    </p>
+                    <p className={strongClassName}>{report.projectTitle}</p>
+                    <p className={`mt-1 ${captionClassName}`}>{report.client}</p>
                   </td>
-
                   <td className="px-5 py-4">
-                    <p className="font-medium text-gray-800 dark:text-white">
-                      {report.equipment}
-                    </p>
-
-                    <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                    <p className={strongClassName}>{report.equipment}</p>
+                    <p className={`mt-1 ${captionClassName}`}>
                       {report.model} · S/N: {report.serialNumber}
                     </p>
                   </td>
-
-                  <td className="px-5 py-4 text-gray-600 dark:text-gray-300">
-                    {report.engineer}
-                  </td>
-
+                  <td className="px-5 py-4 text-gray-600 dark:text-gray-300">{report.engineer}</td>
                   <td className="px-5 py-4">
                     <Badge className={conditionStyles[report.equipmentCondition]}>
                       {report.equipmentCondition}
                     </Badge>
                   </td>
-
                   <td className="px-5 py-4">
-                    <Badge className={statusStyles[report.status]}>
-                      {report.status}
-                    </Badge>
+                    <Badge className={statusStyles[report.status]}>{report.status}</Badge>
                   </td>
-
                   <td className="px-5 py-4">
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => {
-                        setSelectedReport(report);
-                        setIsCreating(false);
-                      }}
-                    >
+                    <Button size="sm" variant="outline" onClick={() => viewReport(report)}>
                       View
                     </Button>
                   </td>
@@ -349,10 +298,7 @@ export default function FieldService() {
 
               {filteredReports.length === 0 && (
                 <tr>
-                  <td
-                    colSpan={7}
-                    className="px-5 py-10 text-center text-gray-500"
-                  >
+                  <td colSpan={columns.length} className="px-5 py-10 text-center text-gray-500">
                     No service reports found.
                   </td>
                 </tr>
@@ -362,18 +308,13 @@ export default function FieldService() {
         </div>
       </div>
 
-      {/* Create Report Form */}
       {isCreating && (
-        <div className="rounded-xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03]">
+        <div className={`${panelClassName} p-5`}>
           <div className="mb-6 flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
             <div>
-              <h2 className="text-lg font-semibold text-gray-800 dark:text-white">
-                New Technical Field Service Report
-              </h2>
-
-              <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-                Create a project-linked technical report. Unknown information
-                can be left blank.
+              <h2 className={headingClassName}>New Technical Field Service Report</h2>
+              <p className={`mt-1 ${mutedClassName}`}>
+                Create a project-linked technical report. Unknown information can be left blank.
               </p>
             </div>
 
@@ -383,25 +324,16 @@ export default function FieldService() {
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-6">
-            {/* Project and Equipment */}
             <section className="space-y-4">
-              <h3 className="text-sm font-semibold text-gray-800 dark:text-white">
-                Project and Equipment Information
-              </h3>
+              <h3 className={subheadingClassName}>Project and Equipment Information</h3>
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div className="space-y-2">
-                  <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                    Work Order / Project
-                  </label>
-
+                <Field label="Work Order / Project">
                   <select
                     value={form.workOrderId}
-                    onChange={(event) =>
-                      updateField("workOrderId", event.target.value)
-                    }
+                    onChange={(event) => updateField("workOrderId", event.target.value)}
                     required
-                    className="h-11 w-full rounded-lg border border-gray-300 bg-transparent px-3 text-sm text-gray-800 dark:border-gray-700 dark:text-white"
+                    className={selectClassName}
                   >
                     {workOrders.map((order) => (
                       <option key={order.id} value={order.id}>
@@ -409,227 +341,88 @@ export default function FieldService() {
                       </option>
                     ))}
                   </select>
-                </div>
+                </Field>
 
-                <div className="space-y-2">
-                  <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                    Engineer
-                  </label>
-
+                <Field label="Engineer">
                   <Input
                     placeholder="Enter engineer name"
                     value={form.engineer}
-                    onChange={(event) =>
-                      updateField("engineer", event.target.value)
-                    }
+                    onChange={(event) => updateField("engineer", event.target.value)}
                   />
-                </div>
+                </Field>
 
-                <div className="space-y-2">
-                  <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                    Service Date
-                  </label>
-
+                <Field label="Service Date">
                   <Input
                     type="date"
                     value={form.serviceDate}
-                    onChange={(event) =>
-                      updateField("serviceDate", event.target.value)
-                    }
+                    onChange={(event) => updateField("serviceDate", event.target.value)}
                   />
-                </div>
+                </Field>
 
-                <div className="space-y-2">
-                  <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                    Equipment Condition
-                  </label>
-
+                <Field label="Equipment Condition">
                   <select
                     value={form.equipmentCondition}
-                    onChange={(event) =>
-                      updateField(
-                        "equipmentCondition",
-                        event.target.value,
-                      )
-                    }
-                    className="h-11 w-full rounded-lg border border-gray-300 bg-transparent px-3 text-sm text-gray-800 dark:border-gray-700 dark:text-white"
+                    onChange={(event) => updateField("equipmentCondition", event.target.value)}
+                    className={selectClassName}
                   >
-                    <option value="Not assessed">Not assessed</option>
-                    <option value="Operational">Operational</option>
-                    <option value="Needs Monitoring">Needs Monitoring</option>
-                    <option value="Requires Repair">Requires Repair</option>
+                    {Object.keys(conditionStyles).map((condition) => (
+                      <option key={condition} value={condition}>{condition}</option>
+                    ))}
                   </select>
-                </div>
+                </Field>
               </div>
 
               {selectedWorkOrder && (
                 <div className="rounded-lg bg-gray-50 p-4 dark:bg-white/[0.03]">
-                  <p className="text-xs font-medium text-gray-500 dark:text-gray-400">
-                    Selected equipment
-                  </p>
-
-                  <p className="mt-1 font-medium text-gray-800 dark:text-white">
+                  <p className={`font-medium ${captionClassName}`}>Selected equipment</p>
+                  <p className={`mt-1 ${strongClassName}`}>
                     {selectedWorkOrder.equipment} — {selectedWorkOrder.model}
                   </p>
-
-                  <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                    Client: {selectedWorkOrder.client}
-                  </p>
-
-                  <p className="text-xs text-gray-500 dark:text-gray-400">
-                    Serial number: {selectedWorkOrder.serialNumber}
-                  </p>
-
-                  <p className="text-xs text-gray-500 dark:text-gray-400">
-                    Site: {selectedWorkOrder.location}
-                  </p>
+                  <p className={`mt-1 ${captionClassName}`}>Client: {selectedWorkOrder.client}</p>
+                  <p className={captionClassName}>Serial number: {selectedWorkOrder.serialNumber}</p>
+                  <p className={captionClassName}>Site: {selectedWorkOrder.location}</p>
                 </div>
               )}
             </section>
 
-            {/* Technical Report Sections */}
-            <section className="space-y-4">
-              <h3 className="text-sm font-semibold text-gray-800 dark:text-white">
-                Technical Inspection and Findings
-              </h3>
-
-              <Textarea
-                placeholder="Record pre-inspection condition, dismantling observations, component inspection and identified defects..."
-                rows={4}
-                value={form.findings}
-                onChange={(event) =>
-                  updateField("findings", event.target.value)
-                }
-              />
-            </section>
-
-            <section className="space-y-4">
-              <h3 className="text-sm font-semibold text-gray-800 dark:text-white">
-                Work Performed
-              </h3>
-
-              <Textarea
-                placeholder="Record dismantling, cleaning, repairs, refurbishment, assembly, servicing and other work completed..."
-                rows={4}
-                value={form.workPerformed}
-                onChange={(event) =>
-                  updateField("workPerformed", event.target.value)
-                }
-              />
-            </section>
-
-            <section className="space-y-4">
-              <h3 className="text-sm font-semibold text-gray-800 dark:text-white">
-                Measurements and Technical Parameters
-              </h3>
-
-              <Textarea
-                placeholder="Enter measured clearances, alignment readings, torque values, run hours, operating parameters and units. Do not enter estimated values."
-                rows={4}
-                value={form.measurements}
-                onChange={(event) =>
-                  updateField("measurements", event.target.value)
-                }
-              />
-            </section>
-
-            <section className="space-y-4">
-              <h3 className="text-sm font-semibold text-gray-800 dark:text-white">
-                Materials and Parts Consumed
-              </h3>
-
-              <Textarea
-                placeholder="Record part descriptions, part numbers, quantities and material references..."
-                rows={3}
-                value={form.materialsUsed}
-                onChange={(event) =>
-                  updateField("materialsUsed", event.target.value)
-                }
-              />
-            </section>
-
-            <section className="space-y-4">
-              <h3 className="text-sm font-semibold text-gray-800 dark:text-white">
-                Testing and Commissioning
-              </h3>
-
-              <Textarea
-                placeholder="Record startup checks, trial runs, load testing, alarm/interlock verification and performance observations..."
-                rows={4}
-                value={form.testingCommissioning}
-                onChange={(event) =>
-                  updateField("testingCommissioning", event.target.value)
-                }
-              />
-            </section>
-
-            <section className="space-y-4">
-              <h3 className="text-sm font-semibold text-gray-800 dark:text-white">
-                Recommendations and Outstanding Issues
-              </h3>
-
-              <Textarea
-                placeholder="Record technical recommendations, pending work, monitoring requirements and follow-up actions..."
-                rows={3}
-                value={form.recommendations}
-                onChange={(event) =>
-                  updateField("recommendations", event.target.value)
-                }
-              />
-            </section>
-
-            <section className="space-y-4">
-              <h3 className="text-sm font-semibold text-gray-800 dark:text-white">
-                Conclusion and Handover
-              </h3>
-
-              <Textarea
-                placeholder="Record the technical conclusion, handover status, client observations and outstanding sign-off requirements..."
-                rows={3}
-                value={form.handoverNotes}
-                onChange={(event) =>
-                  updateField("handoverNotes", event.target.value)
-                }
-              />
-            </section>
+            {textSections.map(({ field, title, placeholder, rows }) => (
+              <section key={field} className="space-y-4">
+                <h3 className={subheadingClassName}>{title}</h3>
+                <Textarea
+                  placeholder={placeholder}
+                  rows={rows}
+                  value={form[field]}
+                  onChange={(event) => updateField(field, event.target.value)}
+                />
+              </section>
+            ))}
 
             <div className="flex justify-end gap-3 border-t border-gray-200 pt-5 dark:border-gray-800">
               <Button type="button" variant="outline" onClick={closeForm}>
                 Cancel
               </Button>
-
-              <Button type="submit">
-                Save Draft
-              </Button>
+              <Button type="submit">Save Draft</Button>
             </div>
           </form>
         </div>
       )}
 
-      {/* Report Details */}
       {selectedReport && (
-        <div className="rounded-xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03]">
+        <div className={`${panelClassName} p-5`}>
           <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-lg font-semibold text-gray-800 dark:text-white">
-                  Report Details — {selectedReport.id}
-                </h2>
-
+                <h2 className={headingClassName}>Report Details — {selectedReport.id}</h2>
                 <Badge className={statusStyles[selectedReport.status]}>
                   {selectedReport.status}
                 </Badge>
               </div>
-
-              <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+              <p className={`mt-1 ${mutedClassName}`}>
                 {selectedReport.workOrderId} · {selectedReport.projectReference}
               </p>
             </div>
 
-            <Button
-              variant="outline"
-              onClick={() => setSelectedReport(null)}
-            >
+            <Button variant="outline" onClick={() => setSelectedReport(null)}>
               Close
             </Button>
           </div>
@@ -648,13 +441,8 @@ export default function FieldService() {
               ["Hours Worked", selectedReport.hoursWorked],
             ].map(([label, value]) => (
               <div key={label}>
-                <p className="text-xs font-medium text-gray-500 dark:text-gray-400">
-                  {label}
-                </p>
-
-                <p className="mt-1 text-sm text-gray-800 dark:text-white">
-                  {value}
-                </p>
+                <p className={`font-medium ${captionClassName}`}>{label}</p>
+                <p className="mt-1 text-sm text-gray-800 dark:text-white">{value}</p>
               </div>
             ))}
           </div>
@@ -662,45 +450,10 @@ export default function FieldService() {
           <div className="my-6 border-t border-gray-200 dark:border-gray-800" />
 
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-            <ReportSection
-              title="Inspection Findings"
-              value={selectedReport.findings}
-            />
-
-            <ReportSection
-              title="Work Performed"
-              value={selectedReport.workPerformed}
-            />
-
-            <ReportSection
-              title="Measurements and Technical Parameters"
-              value={selectedReport.measurements}
-            />
-
-            <ReportSection
-              title="Materials and Parts Consumed"
-              value={selectedReport.materialsUsed}
-            />
-
-            <ReportSection
-              title="Testing and Commissioning"
-              value={selectedReport.testingCommissioning}
-            />
-
-            <ReportSection
-              title="Recommendations"
-              value={selectedReport.recommendations}
-            />
-
-            <ReportSection
-              title="Conclusion and Handover"
-              value={selectedReport.handoverNotes}
-            />
-
-            <ReportSection
-              title="Source Document"
-              value={selectedReport.sourceDocument}
-            />
+            {textSections.map(({ field, detailTitle }) => (
+              <ReportSection key={field} title={detailTitle} value={selectedReport[field]} />
+            ))}
+            <ReportSection title="Source Document" value={selectedReport.sourceDocument} />
           </div>
         </div>
       )}
