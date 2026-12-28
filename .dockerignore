@@ -1,0 +1,11 @@
+
+node_modules
+.next
+.git
+.github
+.idea
+.env
+.env.*
+*.tsbuildinfo
+npm-debug.log*
+README.md
