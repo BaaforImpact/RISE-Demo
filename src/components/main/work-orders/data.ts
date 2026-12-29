@@ -2,8 +2,10 @@ import {
   projects,
   getClient,
   getSite,
-  getProjectAssets,
+  getAsset,
 } from "../shared/rise-data";
+
+import { serviceRequests } from "../service-requests/data";
 
 export type WorkOrderStatus =
   | "Pending"
@@ -44,14 +46,28 @@ export interface WorkOrder {
 
 export const workOrders: WorkOrder[] = projects.map(
   (project, index) => {
+    const request = serviceRequests.find(
+      (item) => item.projectId === project.id,
+    );
+
+    const asset = request?.assetId
+      ? getAsset(request.assetId)
+      : undefined;
+
     const client = getClient(project.clientId);
     const site = getSite(project.siteId);
-    const projectAssets = getProjectAssets(project);
-    const primaryAsset = projectAssets[0];
+
+    const assignedTo =
+      index === 0
+        ? "Ahmed Khan"
+        : index === 1
+          ? "Usman Ali"
+          : "Unassigned";
 
     return {
       id: `WO-DEMO-${String(index + 1).padStart(3, "0")}`,
-      requestId: "Not linked",
+
+      requestId: request?.id ?? "Not linked",
 
       projectId: project.id,
       projectReference: project.reference,
@@ -59,27 +75,34 @@ export const workOrders: WorkOrder[] = projects.map(
 
       client: client?.name ?? "Unknown client",
 
-      equipment: primaryAsset?.name ?? "Multiple assets",
-      equipmentId: primaryAsset?.id ?? "Multiple",
-      serialNumber: primaryAsset?.serialNumber ?? "Not specified",
-      model: primaryAsset?.model ?? "Not specified",
+      equipment: asset?.name ?? "Multiple assets",
+      equipmentId: asset?.id ?? "Multiple",
+      serialNumber: asset?.serialNumber ?? "Not specified",
+      model: asset?.model ?? "Not specified",
 
       location: site?.name ?? "Not specified",
 
-      assignedTo: "Unassigned",
-      priority: "Medium",
+      assignedTo,
+      priority: request?.priority ?? "Medium",
 
       status:
         project.status === "Completed"
           ? "Completed"
-          : "Pending",
+          : assignedTo !== "Unassigned"
+            ? "Assigned"
+            : "Pending",
 
       createdDate: "Not specified",
       dueDate: "Not specified",
 
-      description: project.description,
+      description:
+        request?.description ?? project.description,
 
       recordType: "Illustrative demo record",
+
+      assetId: asset?.id,
+      clientId: project.clientId,
+      siteId: project.siteId,
     };
-  }
+  },
 );
